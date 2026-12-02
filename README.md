@@ -1,6 +1,6 @@
-# whatever i made
+# Whatever ! made
 
-為自己的文和畫建個垃圾桶。隨手想到的，只是不想太複雜，就能隨便上傳我的狗屎畫作。
+只要畫個圈都可以當我的狗屎上傳。隨手想到的，只是不想太複雜，也防止自己完美主義、動不到筆。
 
 **網站入口：<https://monkeyzero-log.github.io/whatever-i-made/>**
 
