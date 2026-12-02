@@ -9,7 +9,7 @@ window.WORKS = [
   },
   {
     date: "2026-12-02",
-    img: "插圖 20261202 2 (2).png",
+    img: "插圖 20261202 2 (2).webp",
     note: "想著是否可以用井字弄出GORILLA的LOGO，完美的失敗了，但嘗試改成可愛的GORILLA ONE形象",
   },
 ];
