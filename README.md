@@ -8,11 +8,14 @@
 - 留下進步的過程
 - 用井字排版，不無聊也不花俏
 
-上傳用
+上傳用：
+
+```powershell
 git add .
-git commit -m "增加迷你井字目錄"
+git commit -m "增加了"
 git pull --no-rebase --no-edit
 git push
+```
 
 ## 上傳一幅畫
 
