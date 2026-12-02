@@ -77,7 +77,7 @@
     .tip {
       display: none; position: absolute; z-index: 1; top: calc(100% - 14px); left: 10px;
       width: 260px; padding: 10px 12px; background: #222; color: var(--fg); border: 1px solid var(--line);
-      font-size: .85rem; line-height: 1.6; text-align: left; pointer-events: none;
+      font-size: .85rem; line-height: 1.6; text-align: left; white-space: pre-line; pointer-events: none;
     }
     .cell:nth-child(3n) .tip { left: auto; right: 10px; }
     @media (hover: hover) {
@@ -99,7 +99,7 @@
     .steps .cell:nth-child(-n+6) { border-bottom-width: 2px; }
     .idea {
       display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
-      font-size: .75rem; line-height: 1.4; text-align: left; overflow-wrap: anywhere; white-space: pre-line;
+      font-size: .75rem; line-height: 1.4; text-align: center; overflow-wrap: anywhere;
     }
     .single .idea { font-size: 1rem; -webkit-line-clamp: 5; }
     .ref { width: 100%; text-align: center; }
@@ -390,7 +390,8 @@
           } else if (item.img) {
             c.append(picture(item));
           } else {
-            c.append(el("span", "idea", item.idea));
+            // 想畫：中間是標題，滑過彈出描述
+            c.append(el("span", "idea", study.title), el("span", "tip", item.idea));
           }
           c.setAttribute("aria-label", item.ref ? "資料 " + item.ref : !item.img ? "描述 " + item.idea : "放大 " + (item.note || study.title));
           c.onclick = () => openViewer(item);
