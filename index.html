@@ -50,6 +50,7 @@
     }
     .mini i.lit { background: linear-gradient(currentColor, currentColor) content-box, var(--bg); }
     .mini i.x { padding: 3px 0; background: var(--bg); color: var(--accent); }
+    .mini i.t { padding: 0; background: var(--bg); color: var(--fg); line-height: 8px; }
     nav .mini i.lit { color: var(--fg); }
     nav a:hover .mini i.lit, nav a:focus-visible .mini i.lit, nav a[aria-current] .mini i.lit { color: var(--accent); }
     #page h2 { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 14px; font-size: 1.05rem; font-weight: 600; }
@@ -96,6 +97,11 @@
     .steps .cell { padding: 5%; }
     .steps .cell:not(:nth-child(3n)) { border-right-width: 2px; }
     .steps .cell:nth-child(-n+6) { border-bottom-width: 2px; }
+    .idea {
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+      font-size: .75rem; line-height: 1.4; text-align: left; overflow-wrap: anywhere; white-space: pre-line;
+    }
+    .single .idea { font-size: 1rem; -webkit-line-clamp: 5; }
     .ref { width: 100%; text-align: center; }
     .ref svg { width: 38%; stroke: var(--accent); }
     .ref small {
@@ -112,7 +118,7 @@
     dialog { border: 0; padding: 0; background: none; color: var(--fg); max-width: 94vw; max-height: 94vh; }
     dialog::backdrop { background: rgba(0, 0, 0, .88); }
     dialog img { display: block; margin: 0 auto; max-width: 94vw; max-height: 80vh; }
-    dialog p { margin: 10px auto; max-width: 36em; text-align: center; }
+    dialog p { margin: 10px auto; max-width: 36em; text-align: center; white-space: pre-line; }
     dialog a { color: var(--accent); }
     dialog button {
       display: block; margin: 0 auto; padding: 4px 16px; font: inherit; cursor: pointer;
@@ -213,10 +219,12 @@
             title.rel = "noopener";
           }
           p.prepend(title, p.textContent ? "　" : "");
-        } else {
+        } else if (item.img) {
           content.append(picture(item));
         }
-        content.append(p);
+        if (p.textContent) content.append(p);
+        // 想畫的描述，完成後留在正圖下面
+        if (item.idea) content.append(el("p", item.img ? "dim" : "", item.idea));
       });
       $("#viewer").showModal();
       $("#viewer").scrollTop = 0;
@@ -268,10 +276,13 @@
       if (title) a.title = title;
       const mini = el("div", "mini");
       mini.setAttribute("aria-hidden", "true");
-      cells.forEach(c => mini.append(el("i", c, c === "x" ? "✕" : null)));
+      cells.forEach(c => mini.append(el("i", c, { x: "✕", t: "…" }[c])));
       a.append(mini, label);
       return a;
     }
+
+    // 有描述但還沒有正圖的，是「想畫」
+    const isIdea = study => Boolean(study.idea && !study.final);
 
     const nine = f => Array.from({ length: 9 }, (_, i) => f(i));
 
@@ -281,25 +292,28 @@
         $("#index").append(miniLink("r" + number(n), number(n), nine(i => i < list.length ? "lit" : ""), range(list)));
       });
 
-      const title = el("h2");
-      const group = el("div", "group");
-      if (studies.length) {
-        const all = el("a", "", "研究");
-        all.href = "#all";
-        title.append(all);
-      } else {
-        title.append("研究");
-        group.append(miniLink("", "", nine(() => "")));
-      }
-      studies.forEach((study, n) => {
-        const cells = nine(i => {
-          const k = AROUND.indexOf(i);
-          const item = k < 0 ? study.final : (study.steps || [])[k];
-          return item ? (item.ref ? "x" : "lit") : "";
+      [["想畫", "ideas", studies.filter(isIdea)], ["研究", "all", studies.filter(s => !isIdea(s))]].forEach(([name, key, list]) => {
+        const title = el("h2");
+        const group = el("div", "group");
+        if (list.length) {
+          const all = el("a", "", name);
+          all.href = "#" + key;
+          title.append(all);
+        } else {
+          title.append(name);
+          group.append(miniLink("", "", nine(() => "")));
+        }
+        list.forEach(study => {
+          const cells = nine(i => {
+            const k = AROUND.indexOf(i);
+            const item = k < 0 ? study.final : (study.steps || [])[k];
+            if (k < 0 && !item) return study.idea ? "t" : "";
+            return item ? (item.ref ? "x" : "lit") : "";
+          });
+          group.append(miniLink("s" + number(studies.indexOf(study)), study.title, cells));
         });
-        group.append(miniLink("s" + number(n), study.title, cells));
+        $("#side").append(title, group);
       });
-      $("#side").append(title, group);
 
       if (hasCompare) {
         const h = el("h2");
@@ -361,7 +375,8 @@
       for (let i = 0; i < 9; i++) {
         const k = AROUND.indexOf(i);
         const extra = k === 7 && steps.length > 8 ? steps.slice(7) : null;
-        const item = k < 0 ? study.final : steps[k];
+        const center = study.final ? { ...study.final, idea: study.idea } : study.idea && { idea: study.idea };
+        const item = k < 0 ? center : steps[k];
         const c = el(item ? "button" : "div", "cell");
         if (extra) {
           c.append(el("span", "", "+" + extra.length));
@@ -372,10 +387,12 @@
             const ref = el("div", "ref");
             ref.append(mark("X"), el("small", "", item.ref));
             c.append(ref);
-          } else {
+          } else if (item.img) {
             c.append(picture(item));
+          } else {
+            c.append(el("span", "idea", item.idea));
           }
-          c.setAttribute("aria-label", item.ref ? "資料 " + item.ref : "放大 " + (item.note || study.title));
+          c.setAttribute("aria-label", item.ref ? "資料 " + item.ref : !item.img ? "描述 " + item.idea : "放大 " + (item.note || study.title));
           c.onclick = () => openViewer(item);
         }
         b.append(c);
@@ -384,27 +401,32 @@
     }
 
     function renderStudies(studies) {
-      if (!studies.length) return;
-      const supers = [];
-      for (let i = 0; i < studies.length; i += 9) {
-        const list = studies.slice(i, i + 9);
-        // 滿 9 份才畫出大井字的線
-        const big = el("div", list.length === 9 ? "super full" : "super");
-        list.forEach((study, k) => {
-          const key = "s" + number(i + k);
-          const box = el("div", "study");
-          // 手機只顯示成品，點開才看過程
-          const thumb = el("button", "thumb");
-          thumb.append(study.final ? picture(study.final) : el("span", "", study.title));
-          thumb.setAttribute("aria-label", "研究 " + study.title);
-          thumb.onclick = () => { location.hash = key; };
-          box.append(el("h3", "", study.title), stepsBoard(study), thumb);
-          big.append(box);
-          addView(key, "single", el("h2", "", study.title), stepsBoard(study));
-        });
-        supers.push(big);
-      }
-      addView("all", "", el("h2", "", "研究"), ...supers);
+      studies.forEach((study, n) => {
+        addView("s" + number(n), "single", el("h2", "", study.title), stepsBoard(study));
+      });
+      const isStudy = s => !isIdea(s);
+      [["ideas", "想畫", isIdea], ["all", "研究", isStudy]].forEach(([view, name, belongs]) => {
+        const chosen = studies.filter(belongs);
+        if (!chosen.length) return;
+        const supers = [];
+        for (let i = 0; i < chosen.length; i += 9) {
+          const list = chosen.slice(i, i + 9);
+          // 滿 9 份才畫出大井字的線
+          const big = el("div", list.length === 9 ? "super full" : "super");
+          list.forEach(study => {
+            const box = el("div", "study");
+            // 手機只顯示成品，點開才看過程
+            const thumb = el("button", "thumb");
+            thumb.append(study.final ? picture(study.final) : el("span", "", study.title));
+            thumb.setAttribute("aria-label", name + " " + study.title);
+            thumb.onclick = () => { location.hash = "s" + number(studies.indexOf(study)); };
+            box.append(el("h3", "", study.title), stepsBoard(study), thumb);
+            big.append(box);
+          });
+          supers.push(big);
+        }
+        addView(view, "", el("h2", "", name), ...supers);
+      });
     }
 
     // 標題下的小井字
@@ -425,7 +447,7 @@
     renderLogo();
     if (window.WORKS) {
       const studies = window.STUDIES || [];
-      const finals = studies.filter(s => s.final).map(s => ({ ...s.final, note: s.final.note || s.title }));
+      const finals = studies.filter(s => s.final).map(s => ({ ...s.final, note: s.final.note || s.title, idea: s.idea }));
       const works = [...window.WORKS, ...finals].sort((a, b) => a.date.localeCompare(b.date));
       showStatus(works);
       const rounds = splitRounds(works);
