@@ -9,8 +9,9 @@
 - 用井字排版，不無聊也不花俏
 
 上傳用
-- git add .
-git commit -m "這次改了什麼"
+git add .
+git commit -m "增加迷你井字目錄"
+git pull --no-rebase --no-edit
 git push
 
 ## 上傳一幅畫
