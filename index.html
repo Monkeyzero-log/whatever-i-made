@@ -2,23 +2,326 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>whatever i made</title>
   <style>
+    :root { --bg: #111; --fg: #eee; --dim: #999; --line: #777; --ghost: #383838; --accent: #ef6a4c; }
+    * { box-sizing: border-box; }
     body {
       font-family: system-ui, sans-serif;
-      max-width: 680px;
+      max-width: 860px;
       margin: 40px auto;
       padding: 0 20px;
       line-height: 1.6;
-      background: #111;
-      color: #eee;
+      background: var(--bg);
+      color: var(--fg);
     }
-    a { color: #8ab4f8; }
+    h1 { margin: 0; line-height: 1.3; }
+    header p { margin: 4px 0; }
+    .dim { color: var(--dim); }
+    .round { margin: 48px 0; }
+    .round.past { max-width: 520px; }
+    .round > h2, #compare > h2 { margin: 0 0 14px; font-size: 1.05rem; font-weight: 600; }
+    .round > h2 { display: flex; flex-wrap: wrap; gap: 0 14px; }
+    .round > h2 span { font-weight: 400; color: var(--dim); }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+    .past .pair { gap: 24px; }
+
+    .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cell {
+      aspect-ratio: 1; min-width: 0; padding: 7%; margin: 0;
+      display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
+      border: 0 solid var(--line); background: none; color: inherit; font: inherit;
+    }
+    .cell:not(:nth-child(3n)) { border-right-width: 3px; }
+    .cell:nth-child(-n+6) { border-bottom-width: 3px; }
+    button.cell { cursor: pointer; }
+    button.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+    .cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cell svg { width: 62%; fill: none; stroke: var(--ghost); stroke-width: 11; stroke-linecap: round; }
+    .cell time { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+    .past .cell time { font-size: .85rem; }
+    .cell.on { color: var(--accent); }
+    .cell.on img { outline: 3px solid var(--accent); }
+    .cell .missing { font-size: .75rem; color: var(--accent); overflow-wrap: anywhere; }
+
+    #compare { margin: 64px 0; border-top: 1px solid var(--ghost); padding-top: 32px; }
+    #compare h3 { margin: 0 0 10px; font-size: .95rem; font-weight: 400; color: var(--dim); }
+
+    #studies { margin: 64px 0; border-top: 1px solid var(--ghost); padding-top: 32px; }
+    #studies > h2 { margin: 0 0 14px; font-size: 1.05rem; font-weight: 600; }
+    .super { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 40px; }
+    .study { padding: 14px; border: 0 solid var(--line); min-width: 0; }
+    .super.full .study:not(:nth-child(3n)) { border-right-width: 3px; }
+    .super.full .study:nth-child(-n+6) { border-bottom-width: 3px; }
+    .super:not(.full) { gap: 28px; }
+    .super:not(.full) .study { padding: 0; }
+    .study h3, #studyView h3 { margin: 0 0 8px; font-size: .95rem; font-weight: 400; }
+    .study h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .steps .cell { padding: 5%; }
+    .steps .cell:not(:nth-child(3n)) { border-right-width: 2px; }
+    .steps .cell:nth-child(-n+6) { border-bottom-width: 2px; }
+    .ref { width: 100%; text-align: center; }
+    .ref svg { width: 38%; stroke: var(--accent); }
+    .ref small {
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      font-size: .7rem; line-height: 1.25; overflow-wrap: anywhere;
+    }
+    .thumb {
+      display: none; width: 100%; aspect-ratio: 1; padding: 0; place-items: center;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      border: 1px solid var(--ghost); background: none; color: inherit; font: inherit; font-size: .85rem; cursor: pointer;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb:focus-visible { outline: 2px solid var(--accent); }
+    #studyView { background: var(--bg); padding: 3vw; }
+    #studyView .steps { width: min(88vw, 480px); margin-bottom: 14px; }
+
+    dialog { border: 0; padding: 0; background: none; color: var(--fg); max-width: 94vw; max-height: 94vh; }
+    dialog::backdrop { background: rgba(0, 0, 0, .88); }
+    dialog img { display: block; margin: 0 auto; max-width: 94vw; max-height: 80vh; }
+    dialog p { margin: 10px 0; text-align: center; }
+    dialog a { color: var(--accent); }
+    dialog button {
+      display: block; margin: 0 auto; padding: 4px 16px; font: inherit; cursor: pointer;
+      color: inherit; background: none; border: 1px solid var(--line);
+    }
+
+    @media (max-width: 600px) {
+      .round .pair { grid-template-columns: 1fr; max-width: 380px; }
+      .round.past .pair { grid-template-columns: 1fr 1fr; gap: 16px; max-width: none; }
+      .past .cell time { font-size: .7rem; }
+      #compare .pair { gap: 16px; }
+    }
+    @media (max-width: 760px) {
+      .study { padding: 8px; }
+      .super:not(.full) { gap: 12px; }
+      .study .steps, .study h3 { display: none; }
+      .thumb { display: grid; }
+    }
   </style>
 </head>
 <body>
-  <h1>whatever i made</h1>
-  <p>先放個屁股在這裡</p>
-  <p>為自己的文和畫建個垃圾桶</p>
+  <header>
+    <h1>whatever i made</h1>
+    <p>為自己的文和畫建個垃圾桶</p>
+    <p class="dim" id="status"></p>
+  </header>
+  <main id="rounds"></main>
+  <section id="compare" hidden>
+    <h2>最初與現在</h2>
+    <div class="pair"></div>
+  </section>
+  <section id="studies" hidden>
+    <h2>研究</h2>
+  </section>
+  <dialog id="studyView">
+    <div class="content"></div>
+    <form method="dialog"><button>關閉</button></form>
+  </dialog>
+  <dialog id="viewer">
+    <div class="content"></div>
+    <form method="dialog"><button>關閉</button></form>
+  </dialog>
+
+  <script src="works.js"></script>
+  <script src="studies.js"></script>
+  <script>
+    // 每局預先排好的 ○✕，輪流使用
+    const PATTERNS = ["OXXXOXOOO", "XOXOXOOXO", "OOXXXOOXO", "XOOOXXOXO", "OXOOXXXOO"];
+    const $ = s => document.querySelector(s);
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+
+    const dots = date => date.replaceAll("-", ".");
+    const number = n => String(n + 1).padStart(2, "0");
+
+    function mark(type) {
+      const t = document.createElement("template");
+      t.innerHTML = type === "O"
+        ? '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M54 11C27 9 10 29 12 53c2 23 19 37 40 35 23-2 38-19 36-41C86 25 70 11 47 13"/></svg>'
+        : '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 17C38 37 62 63 86 85M84 14C62 38 37 61 14 87"/></svg>';
+      return t.content.firstChild;
+    }
+
+    function picture(work) {
+      const img = el("img");
+      img.src = "images/" + encodeURIComponent(work.img);
+      img.alt = work.note || (work.date ? work.date + " 的畫" : "畫");
+      img.loading = "lazy";
+      img.onerror = () => img.replaceWith(el("span", "missing", "找不到 " + work.img));
+      return img;
+    }
+
+    function dateLabel(work) {
+      const t = el("time", "", work.date.slice(5).replace("-", "/"));
+      t.dateTime = work.date;
+      return t;
+    }
+
+    // 一個項目是一張圖，或一筆資料（ref）
+    function openViewer(...items) {
+      const content = $("#viewer .content");
+      content.replaceChildren();
+      items.forEach(item => {
+        const p = el("p", "", [item.date, item.note].filter(Boolean).join("　"));
+        if (item.ref) {
+          const title = item.link ? el("a", "", item.ref) : el("span", "", item.ref);
+          if (item.link) {
+            title.href = item.link;
+            title.target = "_blank";
+            title.rel = "noopener";
+          }
+          p.prepend(title, p.textContent ? "　" : "");
+        } else {
+          content.append(picture(item));
+        }
+        content.append(p);
+      });
+      $("#viewer").showModal();
+      $("#viewer").scrollTop = 0;
+    }
+
+    function board(works, pattern, content) {
+      const b = el("div", "board");
+      for (let i = 0; i < 9; i++) {
+        const work = works[i];
+        const c = el(work ? "button" : "div", "cell");
+        c.append(work ? content(work) : mark(pattern[i]));
+        if (work) {
+          c.setAttribute("aria-label", "放大 " + work.date + (work.note ? " " + work.note : ""));
+          c.onclick = () => openViewer(work);
+        }
+        b.append(c);
+      }
+      return b;
+    }
+
+    function linkCells(a, b, count) {
+      for (let i = 0; i < count; i++) {
+        const both = [a.children[i], b.children[i]];
+        const set = on => both.forEach(c => c.classList.toggle("on", on));
+        both.forEach(c => {
+          c.onmouseenter = c.onfocus = () => set(true);
+          c.onmouseleave = c.onblur = () => set(false);
+        });
+      }
+    }
+
+    function showStatus(works) {
+      if (!works.length) return;
+      $("#status").textContent = `共 ${works.length} 幅　·　最近更新 ${dots(works.at(-1).date)}`;
+    }
+
+    function render(works) {
+      // 剛好填滿 9 格時，會多開一局空的
+      const rounds = [];
+      for (let i = 0; i <= works.length; i += 9) rounds.push(works.slice(i, i + 9));
+
+      rounds.forEach((list, n) => {
+        const pattern = PATTERNS[n % PATTERNS.length];
+        const section = el("section", n === rounds.length - 1 ? "round" : "round past");
+        const h = el("h2", "", number(n));
+        if (list.length) {
+          const end = list.length === 9 ? " " + dots(list[8].date) : "";
+          h.append(el("span", "", dots(list[0].date) + " –" + end));
+        }
+        const pair = el("div", "pair");
+        const left = board(list, pattern, picture);
+        const right = board(list, pattern, dateLabel);
+        linkCells(left, right, list.length);
+        pair.append(left, right);
+        section.append(h, pair);
+        $("#rounds").prepend(section);
+      });
+
+      // 有第二局的畫之後才比較
+      const drawn = rounds.filter(r => r.length);
+      if (drawn.length > 1) {
+        [0, drawn.length - 1].forEach(n => {
+          const box = el("div");
+          box.append(el("h3", "", number(n)), board(drawn[n], PATTERNS[n % PATTERNS.length], picture));
+          $("#compare .pair").append(box);
+        });
+        $("#compare").hidden = false;
+      }
+    }
+
+    // 中間是成品，周圍 8 格是過程，沒用到的格留空
+    function stepsBoard(study) {
+      const b = el("div", "board steps");
+      const steps = study.steps || [];
+      const around = [0, 1, 2, 3, 5, 6, 7, 8];
+      for (let i = 0; i < 9; i++) {
+        const k = around.indexOf(i);
+        const extra = k === 7 && steps.length > 8 ? steps.slice(7) : null;
+        const item = k < 0 ? study.final : steps[k];
+        const c = el(item ? "button" : "div", "cell");
+        if (extra) {
+          c.append(el("span", "", "+" + extra.length));
+          c.setAttribute("aria-label", `再看 ${extra.length} 個過程`);
+          c.onclick = () => openViewer(...extra);
+        } else if (item) {
+          if (item.ref) {
+            const ref = el("div", "ref");
+            ref.append(mark("X"), el("small", "", item.ref));
+            c.append(ref);
+          } else {
+            c.append(picture(item));
+          }
+          c.setAttribute("aria-label", item.ref ? "資料 " + item.ref : "放大 " + (item.note || study.title));
+          c.onclick = () => openViewer(item);
+        }
+        b.append(c);
+      }
+      return b;
+    }
+
+    function openStudy(study) {
+      $("#studyView .content").replaceChildren(el("h3", "", study.title), stepsBoard(study));
+      $("#studyView").showModal();
+    }
+
+    function renderStudies(studies) {
+      for (let i = 0; i < studies.length; i += 9) {
+        const list = studies.slice(i, i + 9);
+        // 滿 9 份才畫出大井字的線
+        const big = el("div", list.length === 9 ? "super full" : "super");
+        list.forEach(study => {
+          const box = el("div", "study");
+          // 手機只顯示成品，點開才看過程
+          const thumb = el("button", "thumb");
+          thumb.append(study.final ? picture(study.final) : el("span", "", study.title));
+          thumb.setAttribute("aria-label", "研究 " + study.title);
+          thumb.onclick = () => openStudy(study);
+          box.append(el("h3", "", study.title), stepsBoard(study), thumb);
+          big.append(box);
+        });
+        $("#studies").append(big);
+      }
+      $("#studies").hidden = !studies.length;
+    }
+
+    // 點內容外面也可以關閉
+    document.querySelectorAll("dialog").forEach(d => {
+      d.onclick = e => { if (e.target === d) d.close(); };
+    });
+
+    if (window.WORKS) {
+      const studies = window.STUDIES || [];
+      const finals = studies.filter(s => s.final).map(s => ({ ...s.final, note: s.final.note || s.title }));
+      const works = [...window.WORKS, ...finals].sort((a, b) => a.date.localeCompare(b.date));
+      showStatus(works);
+      render(works);
+      renderStudies(studies);
+    } else {
+      $("#status").textContent = "works.js 讀不到，檢查一下有沒有漏了逗號或引號。";
+    }
+  </script>
 </body>
 </html>
