@@ -60,6 +60,12 @@
 - 9 份排成一個大井字，等於 9 次以上的完整研究
 - 手機只顯示成品，點開才看周圍
 
+### 目錄：迷你井字
+
+- 每局一個小井字，亮格是有畫，暗格是還沒畫；研究用 ✕ 表示
+- 點了跳到那一局，點每局的編號回到目錄
+- 只有一局又沒有研究時不顯示
+
 ### 原則
 
 - 當作品集也能看：頁面不放打卡、連續週數、幾分之幾這類只對自己有意義的字
@@ -87,5 +93,6 @@
 | ○✕ 的排法 | `PATTERNS` |
 | ○✕ 的形狀 | `function mark` |
 | 標題下的「共 N 幅」 | `function showStatus` |
-| 作品區 | `function render` |
+| 頂部目錄 | `function renderIndex` |
+| 作品區 | `function render(rounds)` |
 | 研究區 | `function stepsBoard`、`function renderStudies` |
