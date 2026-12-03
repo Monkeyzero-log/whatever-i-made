@@ -24,11 +24,16 @@
     #index { padding: 28px 28px 20px; }
     #side { padding: 24px 16px; }
     #page { padding: 28px; }
-    h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; white-space: nowrap; }
+    h1 { margin: 0; font-size: 1.45rem; line-height: 1.3; white-space: nowrap; }
     /* Verdana 和等寬字的 I 有上下兩橫 */
     .slant { display: inline-block; font-family: Verdana, Tahoma, monospace; transform: skewX(-14deg); }
     header p { margin: 4px 0; font-size: .85rem; }
-    .logo { width: 130px; margin: 14px auto 0; }
+    .logo-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+    .logo { width: 130px; }
+    /* 指向右邊上列的作品目錄 */
+    .pointer { color: var(--dim); font-size: .8rem; text-decoration: none; white-space: nowrap; }
+    .pointer::after { content: " →"; }
+    .pointer:hover, .pointer:focus-visible { color: var(--accent); }
     .logo .cell svg { stroke: var(--fg); }
     .logo .cell:not(:nth-child(3n)) { border-right-width: 2px; }
     .logo .cell:nth-child(-n+6) { border-bottom-width: 2px; }
@@ -36,7 +41,7 @@
     #index, .group { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 14px 22px; }
     nav h2 { margin: 0 0 12px; font-size: .9rem; font-weight: 400; color: var(--dim); }
     nav h2 + .group { margin-bottom: 28px; }
-    #side > .group:first-child { margin-bottom: 28px; }
+    #side > .group:first-child { margin-bottom: 28px; flex-direction: column; }
     nav a, .soon { color: var(--dim); text-decoration: none; text-align: center; font-size: .8rem; line-height: 1.35; }
     nav a:hover, nav a:focus-visible, nav a[aria-current] { color: var(--accent); }
     nav h2 a { font-size: inherit; }
@@ -230,8 +235,10 @@
       #side { border-bottom: 2px solid var(--frame); }
       header, #index, #side, #page { padding: 18px 16px; }
       nav h2 + .group { margin-bottom: 14px; }
-      #side > .group:first-child { margin-bottom: 14px; }
+      #side > .group:first-child { margin-bottom: 14px; flex-direction: row; }
       .logo { display: none; }
+      .logo-row { margin-top: 6px; }
+      .pointer::after { content: " ↓"; }
       .round .pair { grid-template-columns: 1fr; max-width: 380px; }
       .compare .pair { gap: 16px; }
       .voices { grid-template-columns: 1fr; gap: 24px; }
@@ -248,10 +255,13 @@
 </head>
 <body>
   <header>
-    <h1>Whatever <span class="slant">I</span> made</h1>
-    <p>只要畫個圈都可以當我的狗屎上傳</p>
+    <h1>Whatever <span class="slant">I</span> <span id="verb">made</span></h1>
+    <p id="motto">只要畫個圈都可以當我的狗屎上傳</p>
     <p class="dim" id="status"></p>
-    <div class="board logo" id="logo" aria-hidden="true"></div>
+    <div class="logo-row">
+      <div class="board logo" id="logo" aria-hidden="true"></div>
+      <a class="pointer" href="#">每天畫的</a>
+    </div>
   </header>
   <nav id="index" aria-label="作品目錄"></nav>
   <nav id="side" aria-label="研究、課程、語言和其他"></nav>
@@ -433,10 +443,32 @@
       $("#side").append(h);
     }
 
+    // 每個目錄有自己的標題和標語
+    const MOTTOS = {
+      made: ["made", "只要畫個圈都可以當我的狗屎上傳"],
+      picture: ["picture", "哪怕描述不出來，都先寫出來上傳"],
+      study: ["study", "哪怕三小都不懂，都先寫出來上傳"],
+      learn: ["learn", "哪怕只是畫火柴人，學到了就上傳"],
+      say: ["say", "只要學到一個單詞，都直接上傳"],
+    };
+    const ideaKeys = new Set();
+
+    function sectionOf(key) {
+      if (key === "ideas" || ideaKeys.has(key)) return "picture";
+      if (key === "all" || /^s\d/.test(key)) return "study";
+      if (key === "courses" || /^c\d/.test(key)) return "learn";
+      if (key === "en" || key === "evs") return "say";
+      return "made";
+    }
+
     function showView(home) {
       const key = location.hash.slice(1);
       const views = [...document.querySelectorAll("[data-view]")];
       const current = views.some(v => v.dataset.view === key) ? key : home;
+      const [verb, motto] = MOTTOS[sectionOf(current)];
+      $("#verb").textContent = verb;
+      $("#motto").textContent = motto;
+      $(".pointer").href = "#" + home;
       views.forEach(v => { v.hidden = v.dataset.view !== current; });
       document.querySelectorAll("nav a").forEach(a => {
         if (a.hash === "#" + current) a.setAttribute("aria-current", "true");
@@ -522,6 +554,7 @@
 
     function renderStudies(studies) {
       studies.forEach((study, n) => {
+        if (isIdea(study)) ideaKeys.add("s" + number(n));
         addView("s" + number(n), "single", el("h2", "", study.title), stepsBoard(study, isIdea(study) ? "thirds" : ""));
       });
 
