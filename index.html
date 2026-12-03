@@ -117,8 +117,39 @@
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
       font-size: .7rem; line-height: 1.25; overflow-wrap: anywhere;
     }
-    .courses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 48px; max-width: 1040px; }
-    .courses .idea { font-size: .9rem; }
+    /* Krenz：課程目錄是棋盤，一課是一塊 3×3，課和課之間留縫像拼圖 */
+    .course { margin-bottom: 36px; }
+    .chess {
+      display: grid; gap: 10px 6px;
+      grid-template-columns: repeat(var(--cols), minmax(0, 110px)) minmax(0, 250px);
+    }
+    .block { display: block; min-width: 0; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; text-align: center; }
+    button.block { cursor: pointer; }
+    .squares { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); aspect-ratio: 1; }
+    .squares i { min-width: 0; overflow: hidden; background: #262626; }
+    .squares i.b { background: #1d1d1d; }
+    .light .squares i { background: #464646; }
+    .light .squares i.b { background: #3c3c3c; }
+    .squares i.lit { background: #8e8e8e; }
+    .squares i.lit.b { background: #7e7e7e; }
+    .squares img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .block .num { font-size: .8rem; }
+    button.block:hover .squares, button.block:focus-visible .squares { outline: 2px solid var(--accent); }
+    button.block:hover .num, button.block:focus-visible .num { color: var(--accent); }
+    button.block:focus-visible { outline: none; }
+    .finale {
+      position: relative; grid-column: -2 / -1; grid-row: 1 / span var(--rows); align-self: start;
+      display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
+      width: calc(100% - 20px); margin-left: 20px; aspect-ratio: 1; padding: 0;
+      border: 2px solid var(--frame); background: none; color: inherit; font: inherit;
+    }
+    button.finale { cursor: pointer; }
+    button.finale:hover, button.finale:focus-visible { border-color: var(--accent); outline: none; }
+    .finale img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .finale .idea { font-size: .95rem; padding: 8px; }
+    @media (hover: hover) {
+      .finale:hover .tip, .finale:focus-visible .tip { display: block; }
+    }
     #page h2 a { color: inherit; text-decoration: none; }
     #page h2 a:hover, #page h2 a:focus-visible { color: var(--accent); }
     .thumb {
@@ -148,8 +179,9 @@
       .round .pair { grid-template-columns: 1fr; max-width: 380px; }
       .compare .pair { gap: 16px; }
       .voices { grid-template-columns: 1fr; gap: 24px; }
-      .courses { gap: 24px 16px; }
-      .courses .idea { font-size: .75rem; }
+      .chess { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px 4px; }
+      .finale { grid-column: 1 / -1; grid-row: auto; width: 50%; margin: 8px 0 0; }
+      .block .num { font-size: .7rem; }
       .study { padding: 8px; }
       .super:not(.full) { gap: 12px; }
       .study .steps, .study h3 { display: none; }
@@ -513,48 +545,47 @@
       sideLink("evs", "第一次與現在");
     }
 
-    // 課程：一個課程是一個超級井字，周圍 8 格是 8 課，中間是整個課程結合後的圖
+    // 課程目錄是棋盤，點進一課才是井字
     const lessonTitle = (lesson, i) => lesson.title || `第${i + 1}課`;
 
-    // 一個井字一個課程：周圍是各課，中間是整個課程結合後的圖
-    function courseBoard(course, lessons, start, slots, pattern, key) {
-      const b = el("div", "board steps");
+    // 一課是棋盤上的一塊 3×3：周圍有練習的格亮起，中間是這課的成品
+    function lessonBlock(lesson, li, shade, open) {
+      const b = el(lesson ? "button" : "div", "block " + shade);
+      const squares = el("div", "squares");
+      const steps = lesson ? lesson.steps || [] : [];
       for (let i = 0; i < 9; i++) {
         const k = AROUND.indexOf(i);
-        const li = start + k;
-        const lesson = k < 0 ? null : lessons[li];
-        let c;
-        if (k < 0) {
-          const item = course.final ? { ...course.final, idea: course.idea } : course.idea && { idea: course.idea };
-          c = el(item ? "button" : "div", "cell");
-          c.append(course.final ? picture(course.final) : el("span", "idea", course.title));
-          if (!course.final && course.idea) c.append(el("span", "tip", course.idea));
-          if (item) {
-            c.setAttribute("aria-label", "放大 " + course.title);
-            c.onclick = () => openViewer(item);
-          }
-        } else if (lesson) {
-          // 有成品顯示成品，未完成顯示課名，點了進去那一課
-          const title = lessonTitle(lesson, li);
-          c = el("button", "cell");
-          c.append(lesson.final ? picture(lesson.final) : el("span", "idea", title));
-          if (lesson.idea) c.append(el("span", "tip", title + "\n" + lesson.idea));
-          c.setAttribute("aria-label", course.title + " " + title);
-          c.onclick = () => { location.hash = key(li); };
-        } else {
-          // 還沒上的課先放淡淡的 ○✕
-          c = el("div", "cell");
-          if (li < slots) c.append(mark(pattern[i]));
-        }
-        b.append(c);
+        const s = el("i", (Math.floor(i / 3) + i % 3) % 2 ? "b" : "");
+        if (k < 0 && lesson && lesson.final) s.append(picture(lesson.final));
+        else if (k >= 0 && steps[k]) s.classList.add("lit");
+        squares.append(s);
+      }
+      b.append(squares, el("span", "num", String(li + 1)));
+      if (lesson) {
+        const title = lessonTitle(lesson, li);
+        b.title = title + (lesson.idea ? "\n" + lesson.idea : "");
+        b.setAttribute("aria-label", title);
+        b.onclick = open;
       }
       return b;
     }
 
-    // 所有課程放在同一頁
+    // 整個課程結合後的圖，放在棋盤右邊
+    function courseFinal(course) {
+      const item = course.final ? { ...course.final, idea: course.idea } : course.idea && { idea: course.idea };
+      const c = el(item ? "button" : "div", "finale");
+      c.append(course.final ? picture(course.final) : el("span", "idea", course.title));
+      if (!course.final && course.idea) c.append(el("span", "tip", course.idea));
+      if (item) {
+        c.setAttribute("aria-label", "放大 " + course.title);
+        c.onclick = () => openViewer(item);
+      }
+      return c;
+    }
+
     function renderCourses(courses) {
       if (!courses.length) return;
-      const wrap = el("div", "courses");
+      const wrap = el("div");
       courses.forEach((course, ci) => {
         const lessons = course.lessons || [];
         const key = li => "c" + number(ci) + "l" + number(li);
@@ -566,16 +597,22 @@
           h.append(back, el("span", "", named.title));
           addView(key(li), "single", h, stepsBoard(named));
         });
-        // 超過 8 課的接著開下一個井字
+
+        // 兩排，一排至少 4 課；深淺一塊一塊交替
         const slots = Math.max(course.total || 0, lessons.length, 1);
-        const pages = Math.ceil(slots / 8);
-        const pattern = PATTERNS[(ci + 1) % PATTERNS.length];
-        for (let p = 0; p < pages; p++) {
-          const box = el("div");
-          box.append(el("h3", "", course.title + (pages > 1 ? " " + number(p) : "")),
-            courseBoard(course, lessons, p * 8, slots, pattern, key));
-          wrap.append(box);
+        const cols = Math.min(slots, Math.max(4, Math.ceil(slots / 2)));
+        const rows = Math.ceil(slots / cols);
+        const chess = el("div", "chess");
+        chess.style.setProperty("--cols", cols);
+        chess.style.setProperty("--rows", rows);
+        for (let li = 0; li < slots; li++) {
+          const shade = (li % cols + Math.floor(li / cols)) % 2 ? "light" : "dark";
+          chess.append(lessonBlock(lessons[li], li, shade, () => { location.hash = key(li); }));
         }
+        chess.append(courseFinal(course));
+        const box = el("div", "course");
+        box.append(el("h3", "", course.title), chess);
+        wrap.append(box);
       });
       addView("courses", "", el("h2", "", "Krenz"), wrap);
       // 左列：Krenz 的所有課程合成一個黑白棋盤
