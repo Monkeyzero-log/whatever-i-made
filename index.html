@@ -36,6 +36,7 @@
     #index, .group { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 14px 22px; }
     nav h2 { margin: 0 0 12px; font-size: .9rem; font-weight: 400; color: var(--dim); }
     nav h2 + .group { margin-bottom: 28px; }
+    #side > .group:first-child { margin-bottom: 28px; }
     nav a, .soon { color: var(--dim); text-decoration: none; text-align: center; font-size: .8rem; line-height: 1.35; }
     nav a:hover, nav a:focus-visible, nav a[aria-current] { color: var(--accent); }
     nav h2 a { font-size: inherit; }
@@ -133,6 +134,33 @@
     .steps .cell { padding: 5%; }
     .steps .cell:not(:nth-child(3n)) { border-right-width: 2px; }
     .steps .cell:nth-child(-n+6) { border-bottom-width: 2px; }
+    /* 想畫：構圖三分線框 */
+    .frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 40px; max-width: 1040px; }
+    .frames h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #page h3 a { color: inherit; text-decoration: none; }
+    #page h3 a:hover, #page h3 a:focus-visible { color: var(--accent); }
+    .thirds { position: relative; aspect-ratio: 3 / 2; grid-template-rows: repeat(3, minmax(0, 1fr)); border: 2px solid var(--line); }
+    .single .thirds { max-width: 760px; }
+    .thirds .cell { aspect-ratio: auto; padding: 4%; border-color: var(--ghost); }
+    .thirds .cell:not(:nth-child(3n)) { border-right-width: 1px; }
+    .thirds .cell:nth-child(-n+6) { border-bottom-width: 1px; }
+    .thirds .cell img { border-radius: 0; }
+    .pp {
+      position: absolute; z-index: 1; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; pointer-events: none;
+      background: linear-gradient(var(--dim), var(--dim)) center / 100% 1px no-repeat, linear-gradient(var(--dim), var(--dim)) center / 1px 100% no-repeat;
+    }
+    .mini.frame { width: 54px; height: 36px; gap: 0; border: 2px solid var(--line); background: var(--bg); }
+    .mini.frame i { padding: 0; background: none; border: 0 solid var(--ghost); }
+    .mini.frame i:not(:nth-child(3n)) { border-right-width: 1px; }
+    .mini.frame i:nth-child(-n+6) { border-bottom-width: 1px; }
+    nav a:hover .mini.frame, nav a:focus-visible .mini.frame, nav a[aria-current] .mini.frame { border-color: var(--accent); }
+    .group a:has(.frame) { width: 64px; }
+    .mini.ultimate { width: 54px; height: 54px; gap: 2px; background: var(--line); }
+    .mini.ultimate i {
+      padding: 0;
+      background: linear-gradient(to right, transparent calc(33.3% - .5px), var(--ghost) calc(33.3% - .5px) calc(33.3% + .5px), transparent calc(33.3% + .5px) calc(66.7% - .5px), var(--ghost) calc(66.7% - .5px) calc(66.7% + .5px), transparent calc(66.7% + .5px)), linear-gradient(transparent calc(33.3% - .5px), var(--ghost) calc(33.3% - .5px) calc(33.3% + .5px), transparent calc(33.3% + .5px) calc(66.7% - .5px), var(--ghost) calc(66.7% - .5px) calc(66.7% + .5px), transparent calc(66.7% + .5px)), var(--bg);
+    }
+    nav a:hover .mini.ultimate, nav a:focus-visible .mini.ultimate, nav a[aria-current] .mini.ultimate { background: var(--accent); }
     .idea {
       display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
       font-size: .75rem; line-height: 1.4; text-align: center; overflow-wrap: anywhere;
@@ -202,10 +230,12 @@
       #side { border-bottom: 2px solid var(--frame); }
       header, #index, #side, #page { padding: 18px 16px; }
       nav h2 + .group { margin-bottom: 14px; }
+      #side > .group:first-child { margin-bottom: 14px; }
       .logo { display: none; }
       .round .pair { grid-template-columns: 1fr; max-width: 380px; }
       .compare .pair { gap: 16px; }
       .voices { grid-template-columns: 1fr; gap: 24px; }
+      .frames { grid-template-columns: 1fr; gap: 24px; }
       .chess { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px 4px; }
       .finale { grid-column: 1 / -1; grid-row: auto; width: 50%; margin: 8px 0 0; }
       .block .num { font-size: .7rem; }
@@ -380,28 +410,19 @@
         $("#index").append(miniLink("r" + number(n), number(n), nine(i => i < list.length ? "lit" : ""), range(list)));
       });
 
-      [["想畫", "ideas", studies.filter(isIdea)], ["研究", "all", studies.filter(s => !isIdea(s))]].forEach(([name, key, list]) => {
-        const title = el("h2");
-        const group = el("div", "group");
-        if (list.length) {
-          const all = el("a", "", name);
-          all.href = "#" + key;
-          title.append(all);
-        } else {
-          title.append(name);
-          group.append(miniLink("", "", nine(() => "")));
-        }
-        list.forEach(study => {
-          const cells = nine(i => {
-            const k = AROUND.indexOf(i);
-            const item = k < 0 ? study.final : (study.steps || [])[k];
-            if (k < 0 && !item) return study.idea ? "t" : "";
-            return item ? (item.ref ? "x" : "lit") : "";
-          });
-          group.append(miniLink("s" + number(studies.indexOf(study)), study.title, cells));
-        });
-        $("#side").append(title, group);
+      // 想畫和研究各一個圖示，不列每份的標題
+      // 想畫：構圖三分線的小框；研究：超級井字，九格裡面各有一個小井字
+      const top = el("div", "group");
+      [["想畫", "ideas", "frame", studies.some(isIdea)], ["研究", "all", "ultimate", studies.some(s => !isIdea(s))]].forEach(([name, key, shape, has]) => {
+        const link = el(has ? "a" : "div", has ? "" : "soon");
+        if (has) link.href = "#" + key;
+        const icon = el("div", "mini " + shape);
+        icon.setAttribute("aria-hidden", "true");
+        nine(() => icon.append(el("i")));
+        link.append(icon, name);
+        top.append(link);
       });
+      $("#side").append(top);
     }
 
     function sideLink(key, text) {
@@ -457,8 +478,9 @@
     }
 
     // 中間是成品，周圍 8 格是過程，沒用到的格留空
-    function stepsBoard(study) {
-      const b = el("div", "board steps");
+    // 想畫用構圖的三分線框，研究用井字
+    function stepsBoard(study, shape = "") {
+      const b = el("div", "board steps " + shape);
       const steps = study.steps || [];
       for (let i = 0; i < 9; i++) {
         const k = AROUND.indexOf(i);
@@ -486,15 +508,41 @@
         }
         b.append(c);
       }
+      if (shape === "thirds") {
+        // 四個交點，放在格子後面，不影響格子的線
+        [[1, 1], [2, 1], [1, 2], [2, 2]].forEach(([x, y]) => {
+          const dot = el("span", "pp");
+          dot.style.left = (x * 100 / 3) + "%";
+          dot.style.top = (y * 100 / 3) + "%";
+          b.append(dot);
+        });
+      }
       return b;
     }
 
     function renderStudies(studies) {
       studies.forEach((study, n) => {
-        addView("s" + number(n), "single", el("h2", "", study.title), stepsBoard(study));
+        addView("s" + number(n), "single", el("h2", "", study.title), stepsBoard(study, isIdea(study) ? "thirds" : ""));
       });
+
+      // 想畫：一幅一個構圖框，兩個一排
+      const ideas = studies.filter(isIdea);
+      if (ideas.length) {
+        const frames = el("div", "frames");
+        ideas.forEach(study => {
+          const box = el("div");
+          const h = el("h3");
+          const a = el("a", "", study.title);
+          a.href = "#s" + number(studies.indexOf(study));
+          h.append(a);
+          box.append(h, stepsBoard(study, "thirds"));
+          frames.append(box);
+        });
+        addView("ideas", "", el("h2", "", "想畫"), frames);
+      }
+
       const isStudy = s => !isIdea(s);
-      [["ideas", "想畫", isIdea], ["all", "研究", isStudy]].forEach(([view, name, belongs]) => {
+      [["all", "研究", isStudy]].forEach(([view, name, belongs]) => {
         const chosen = studies.filter(belongs);
         if (!chosen.length) return;
         const supers = [];
