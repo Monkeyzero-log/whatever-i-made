@@ -607,7 +607,10 @@
         chess.style.setProperty("--rows", rows);
         for (let li = 0; li < slots; li++) {
           const shade = (li % cols + Math.floor(li / cols)) % 2 ? "light" : "dark";
-          chess.append(lessonBlock(lessons[li], li, shade, () => { location.hash = key(li); }));
+          // 只有 { steps: [] } 的佔位課，當作還沒上
+          const lesson = lessons[li];
+          const started = lesson && (lesson.final || lesson.idea || (lesson.steps || []).length);
+          chess.append(lessonBlock(started ? lesson : null, li, shade, () => { location.hash = key(li); }));
         }
         chess.append(courseFinal(course));
         const box = el("div", "course");
