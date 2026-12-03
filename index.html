@@ -71,6 +71,12 @@
     button.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
     .cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cell svg { width: 62%; fill: none; stroke: var(--ghost); stroke-width: 11; stroke-linecap: round; }
+    .skills { display: flex; gap: .5em; font-size: 1.1rem; color: var(--ghost); }
+    .skills .done { color: var(--fg); }
+    .cell.on .skills .done { color: var(--accent); }
+    dialog audio { display: block; margin: 10px auto; }
+    .voices { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; max-width: 1040px; }
+    .voices p { white-space: pre-line; }
     .cell time { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
     .cell.on { color: var(--accent); }
     .cell { position: relative; }
@@ -134,6 +140,7 @@
       .logo { display: none; }
       .round .pair { grid-template-columns: 1fr; max-width: 380px; }
       .compare .pair { gap: 16px; }
+      .voices { grid-template-columns: 1fr; gap: 24px; }
       .study { padding: 8px; }
       .super:not(.full) { gap: 12px; }
       .study .steps, .study h3 { display: none; }
@@ -149,7 +156,7 @@
     <div class="board logo" id="logo" aria-hidden="true"></div>
   </header>
   <nav id="index" aria-label="作品目錄"></nav>
-  <nav id="side" aria-label="研究和其他"></nav>
+  <nav id="side" aria-label="研究、英文和其他"></nav>
   <main id="page"></main>
   <dialog id="viewer">
     <div class="content"></div>
@@ -158,6 +165,7 @@
 
   <script src="works.js"></script>
   <script src="studies.js"></script>
+  <script src="english.js"></script>
   <script>
     // 每局預先排好的 ○✕，輪流使用
     const PATTERNS = ["OXXXOXOOO", "XOXOXOOXO", "OOXXXOOXO", "XOOOXXOXO", "OXOOXXXOO"];
@@ -184,6 +192,14 @@
         ? '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M54 11C27 9 10 29 12 53c2 23 19 37 40 35 23-2 38-19 36-41C86 25 70 11 47 13"/></svg>'
         : '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 17C38 37 62 63 86 85M84 14C62 38 37 61 14 87"/></svg>';
       return t.content.firstChild;
+    }
+
+    function audio(file) {
+      const a = el("audio");
+      a.controls = true;
+      a.preload = "none";
+      a.src = "audio/" + encodeURIComponent(file);
+      return a;
     }
 
     function picture(work) {
@@ -223,6 +239,9 @@
           content.append(picture(item));
         }
         if (p.textContent) content.append(p);
+        // 英文：單元、句子、錄音
+        (item.lines || []).forEach(t => content.append(el("p", "", t)));
+        if (item.audio) content.append(audio(item.audio));
         // 想畫的描述，完成後留在正圖下面
         if (item.idea) content.append(el("p", item.img ? "dim" : "", item.idea));
       });
@@ -230,7 +249,7 @@
       $("#viewer").scrollTop = 0;
     }
 
-    function board(works, pattern, content) {
+    function board(works, pattern, content, open = openViewer) {
       const b = el("div", "board");
       for (let i = 0; i < 9; i++) {
         const work = works[i];
@@ -238,7 +257,7 @@
         c.append(work ? content(work) : mark(pattern[i]));
         if (work) {
           c.setAttribute("aria-label", "放大 " + work.date + (work.note ? " " + work.note : ""));
-          c.onclick = () => openViewer(work);
+          c.onclick = () => open(work);
         }
         b.append(c);
       }
@@ -430,6 +449,64 @@
       });
     }
 
+    // 英文：一格一次學習，左邊亮起做了的項目，右邊是日期，滑過彈出句子
+    const SKILLS = [["pron", "音", "發音"], ["vocab", "字", "生字"], ["say", "說", "說"], ["grammar", "文", "文法"]];
+
+    function skills(entry) {
+      const box = el("span", "skills");
+      SKILLS.forEach(([key, short]) => {
+        // 文法開始學了才出現
+        if (key === "grammar" && !entry.grammar) return;
+        box.append(el("span", entry[key] ? "done" : "", short));
+      });
+      return box;
+    }
+
+    function openEnglish(entry) {
+      const units = SKILLS.filter(([k]) => k !== "say" && entry[k]).map(([k, , name]) => name + " " + entry[k]);
+      openViewer({ date: entry.date, lines: [units.join("　"), entry.say].filter(Boolean), audio: entry.audio });
+    }
+
+    function renderEnglish(entries) {
+      const rounds = splitRounds(entries);
+      const title = el("h2");
+      const first = el("a", "", "英文");
+      first.href = "#e" + number(rounds.length - 1);
+      title.append(first);
+      const group = el("div", "group");
+
+      rounds.forEach((list, n) => {
+        const key = "e" + number(n);
+        const pattern = PATTERNS[(n + 2) % PATTERNS.length];
+        const h = el("h2", "", "英文 " + number(n));
+        if (list.length) h.append(el("span", "", range(list)));
+        const pair = el("div", "pair");
+        const left = board(list, pattern, skills, openEnglish);
+        const right = board(list.map(e => ({ ...e, note: e.say })), pattern, dateLabel, openEnglish);
+        linkCells(left, right, list.length);
+        pair.append(left, right);
+        addView(key, "round", h, pair);
+        group.append(miniLink(key, number(n), nine(i => i < list.length ? "lit" : ""), range(list)));
+      });
+      $("#side").append(title, group);
+
+      // 第一段錄音和最新一段並排，聽發音的進步
+      const voiced = entries.filter(e => e.audio);
+      if (voiced.length < 2) return;
+      const voices = el("div", "voices");
+      [voiced[0], voiced.at(-1)].forEach(e => {
+        const box = el("div");
+        box.append(el("h3", "dim", e.date), el("p", "", e.say || ""), audio(e.audio));
+        voices.append(box);
+      });
+      addView("evs", "", el("h2", "", "第一次與現在"), voices);
+      const h = el("h2");
+      const a = el("a", "", "第一次與現在");
+      a.href = "#evs";
+      h.append(a);
+      $("#side").append(h);
+    }
+
     // 標題下的小井字
     function renderLogo() {
       for (const c of "O  XX.O O") {
@@ -455,6 +532,7 @@
       const hasCompare = render(rounds);
       renderStudies(studies);
       renderIndex(rounds, studies, hasCompare);
+      renderEnglish([...(window.ENGLISH || [])].sort((a, b) => a.date.localeCompare(b.date)));
       // 打開時是最新一局有畫的
       const home = "r" + number(Math.max(0, Math.ceil(works.length / 9) - 1));
       showView(home);
