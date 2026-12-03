@@ -52,6 +52,9 @@
     .mini i.x { padding: 3px 0; background: var(--bg); color: var(--accent); }
     .mini i.t { padding: 0; background: var(--bg); color: var(--fg); line-height: 8px; }
     nav .mini i.lit { color: var(--fg); }
+    .mini.chess { grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 0; border: 2px solid var(--line); background: var(--bg); }
+    .mini.chess i { padding: 0; background: var(--bg); }
+    .mini.chess i.lit { background: currentColor; }
     nav a:hover .mini i.lit, nav a:focus-visible .mini i.lit, nav a[aria-current] .mini i.lit { color: var(--accent); }
     #page h2 { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 14px; font-size: 1.05rem; font-weight: 600; }
     #page h2 span { font-weight: 400; color: var(--dim); }
@@ -574,8 +577,18 @@
           wrap.append(box);
         }
       });
-      addView("courses", "", el("h2", "", "課程"), wrap);
-      sideLink("courses", "課程");
+      addView("courses", "", el("h2", "", "Krenz"), wrap);
+      // 左列：Krenz 的所有課程合成一個黑白棋盤
+      const a = el("a");
+      a.href = "#courses";
+      a.title = courses.map(c => c.title).join("、");
+      const board = el("div", "mini chess");
+      board.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 16; i++) board.append(el("i", (i % 4 + (i >> 2)) % 2 ? "" : "lit"));
+      a.append(board, "Krenz");
+      const group = el("div", "group");
+      group.append(a);
+      $("#side").append(el("h2", "", "課程"), group);
     }
 
     // 標題下的小井字
