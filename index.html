@@ -114,6 +114,22 @@
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
       font-size: .7rem; line-height: 1.25; overflow-wrap: anywhere;
     }
+    /* 課程中間的結合圖、還沒上的課 */
+    .whole {
+      position: relative; display: grid; width: 100%; aspect-ratio: 1; padding: 5%; place-items: center;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      border: 0; background: none; color: inherit; font: inherit;
+    }
+    button.whole { cursor: pointer; }
+    button.whole:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+    .whole img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .whole svg { width: 50%; fill: none; stroke: var(--ghost); stroke-width: 11; stroke-linecap: round; }
+    .whole .idea { font-size: 1rem; }
+    @media (hover: hover) {
+      .whole:hover .tip, .whole:focus-visible .tip { display: block; }
+    }
+    #page h3 a { color: inherit; text-decoration: none; }
+    #page h3 a:hover, #page h3 a:focus-visible { color: var(--accent); }
     .thumb {
       display: none; width: 100%; aspect-ratio: 1; padding: 0; place-items: center;
       grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -156,7 +172,7 @@
     <div class="board logo" id="logo" aria-hidden="true"></div>
   </header>
   <nav id="index" aria-label="作品目錄"></nav>
-  <nav id="side" aria-label="研究、英文和其他"></nav>
+  <nav id="side" aria-label="研究、課程、英文和其他"></nav>
   <main id="page"></main>
   <dialog id="viewer">
     <div class="content"></div>
@@ -166,6 +182,7 @@
   <script src="works.js"></script>
   <script src="studies.js"></script>
   <script src="english.js"></script>
+  <script src="courses.js"></script>
   <script>
     // 每局預先排好的 ○✕，輪流使用
     const PATTERNS = ["OXXXOXOOO", "XOXOXOOXO", "OOXXXOOXO", "XOOOXXOXO", "OXOOXXXOO"];
@@ -305,8 +322,8 @@
 
     const nine = f => Array.from({ length: 9 }, (_, i) => f(i));
 
-    // 上列：作品；左列：研究和其他
-    function renderIndex(rounds, studies, hasCompare) {
+    // 上列：作品；左列：想畫、研究，之後接課程和英文
+    function renderIndex(rounds, studies) {
       rounds.forEach((list, n) => {
         $("#index").append(miniLink("r" + number(n), number(n), nine(i => i < list.length ? "lit" : ""), range(list)));
       });
@@ -333,14 +350,14 @@
         });
         $("#side").append(title, group);
       });
+    }
 
-      if (hasCompare) {
-        const h = el("h2");
-        const a = el("a", "", "最初與現在");
-        a.href = "#vs";
-        h.append(a);
-        $("#side").append(h);
-      }
+    function sideLink(key, text) {
+      const h = el("h2");
+      const a = el("a", "", text);
+      a.href = "#" + key;
+      h.append(a);
+      $("#side").append(h);
     }
 
     function showView(home) {
@@ -500,11 +517,79 @@
         voices.append(box);
       });
       addView("evs", "", el("h2", "", "第一次與現在"), voices);
-      const h = el("h2");
-      const a = el("a", "", "第一次與現在");
-      a.href = "#evs";
-      h.append(a);
-      $("#side").append(h);
+      sideLink("evs", "第一次與現在");
+    }
+
+    // 課程：一個課程是一個超級井字，周圍 8 格是 8 課，中間是整個課程結合後的圖
+    const lessonTitle = (lesson, i) => lesson.title || `第${i + 1}課`;
+
+    function courseCenter(course) {
+      const item = course.final ? { ...course.final, idea: course.idea } : course.idea && { idea: course.idea };
+      const b = el(item ? "button" : "div", "whole");
+      if (course.final) b.append(picture(course.final));
+      else b.append(el("span", "idea", course.title));
+      if (!course.final && course.idea) b.append(el("span", "tip", course.idea));
+      if (item) {
+        b.setAttribute("aria-label", "放大 " + course.title);
+        b.onclick = () => openViewer(item);
+      }
+      return b;
+    }
+
+    function renderCourses(courses) {
+      if (!courses.length) return;
+      const group = el("div", "group");
+      courses.forEach((course, ci) => {
+        const lessons = course.lessons || [];
+        const key = (p, li) => "c" + number(ci) + (li == null ? (p ? "-" + (p + 1) : "") : "l" + number(li));
+        lessons.forEach((lesson, li) => {
+          const named = { ...lesson, title: lessonTitle(lesson, li) };
+          addView(key(0, li), "single", el("h2", "", course.title + "　" + named.title), stepsBoard(named));
+        });
+
+        const slots = Math.max(course.total || 0, lessons.length, 1);
+        const pages = Math.ceil(slots / 8);
+        const pattern = PATTERNS[(ci + 1) % PATTERNS.length];
+        for (let p = 0; p < pages; p++) {
+          const big = el("div", "super full");
+          const cells = nine(i => {
+            const k = AROUND.indexOf(i);
+            const box = el("div", "study");
+            big.append(box);
+            if (k < 0) {
+              box.append(el("h3", "dim", "結合"), courseCenter(course));
+              return course.final ? "lit" : "";
+            }
+            const li = p * 8 + k;
+            const lesson = lessons[li];
+            if (!lesson) {
+              // 還沒上的課先留空格
+              if (li < slots) {
+                const ghost = el("div", "whole");
+                ghost.append(mark(pattern[i]));
+                box.append(el("h3", "dim", `第${li + 1}課`), ghost);
+              }
+              return "";
+            }
+            const title = lessonTitle(lesson, li);
+            const h = el("h3");
+            const a = el("a", "", title);
+            a.href = "#" + key(p, li);
+            h.append(a);
+            const thumb = el("button", "thumb");
+            thumb.append(lesson.final ? picture(lesson.final) : el("span", "", title));
+            thumb.setAttribute("aria-label", course.title + " " + title);
+            thumb.onclick = () => { location.hash = key(p, li); };
+            box.append(h, stepsBoard({ ...lesson, title }), thumb);
+            return "lit";
+          });
+          const h = el("h2", "", course.title);
+          if (pages > 1) h.append(el("span", "", `第 ${p + 1} 頁`));
+          addView(key(p), "", h, big);
+          group.append(miniLink(key(p), course.title + (pages > 1 ? " " + number(p) : ""), cells));
+        }
+      });
+      $("#side").append(el("h2", "", "課程"), group);
     }
 
     // 標題下的小井字
@@ -525,14 +610,24 @@
     renderLogo();
     if (window.WORKS) {
       const studies = window.STUDIES || [];
+      const courses = window.COURSES || [];
       const finals = studies.filter(s => s.final).map(s => ({ ...s.final, note: s.final.note || s.title, idea: s.idea }));
+      // 每課中間的圖和課程結業的圖也算作品
+      courses.forEach(c => {
+        (c.lessons || []).forEach((l, i) => {
+          if (l.final) finals.push({ ...l.final, note: l.final.note || c.title + " " + lessonTitle(l, i), idea: l.idea });
+        });
+        if (c.final) finals.push({ ...c.final, note: c.final.note || c.title, idea: c.idea });
+      });
       const works = [...window.WORKS, ...finals].sort((a, b) => a.date.localeCompare(b.date));
       showStatus(works);
       const rounds = splitRounds(works);
       const hasCompare = render(rounds);
       renderStudies(studies);
-      renderIndex(rounds, studies, hasCompare);
+      renderIndex(rounds, studies);
+      renderCourses(courses);
       renderEnglish([...(window.ENGLISH || [])].sort((a, b) => a.date.localeCompare(b.date)));
+      if (hasCompare) sideLink("vs", "最初與現在");
       // 打開時是最新一局有畫的
       const home = "r" + number(Math.max(0, Math.ceil(works.length / 9) - 1));
       showView(home);
