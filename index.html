@@ -74,9 +74,36 @@
     button.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
     .cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cell svg { width: 62%; fill: none; stroke: var(--ghost); stroke-width: 11; stroke-linecap: round; }
-    .skills { display: flex; gap: .5em; font-size: 1.1rem; color: var(--ghost); }
-    .skills .done { color: var(--fg); }
-    .cell.on .skills .done { color: var(--accent); }
+    /* 英文：棋子排在棋盤線上，一次學習一組，黑白輪流 */
+    .stones {
+      display: flex; flex-wrap: wrap; gap: 10px 12px; max-width: 1040px; margin-bottom: 28px; min-height: 26px;
+      background: repeating-linear-gradient(transparent 0 12.5px, var(--ghost) 12.5px 13.5px, transparent 13.5px 36px);
+    }
+    .session { position: relative; display: flex; gap: 2px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+    .stone {
+      position: relative; width: 26px; height: 26px; border-radius: 50%;
+      font-size: 13px; line-height: 24px; text-align: center; border: 1px solid;
+    }
+    .black .stone { background: #1e1e1e; color: var(--fg); border-color: #6a6a6a; }
+    .white .stone { background: #e4e4e4; color: #111; border-color: #e4e4e4; }
+    .stone.rec::after {
+      content: ""; position: absolute; top: -1px; right: -1px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    }
+    .session:hover .stone, .session:focus-visible .stone { border-color: var(--accent); }
+    .black.session:hover .stone, .black.session:focus-visible .stone { color: var(--accent); }
+    .white.session:hover .stone, .white.session:focus-visible .stone { background: var(--accent); border-color: var(--accent); }
+    .session:focus-visible { outline: none; }
+    .session .tip { top: calc(100% + 6px); left: 0; }
+    .session.flip .tip { left: auto; right: 0; }
+    @media (hover: hover) {
+      .session:hover .tip, .session:focus-visible .tip { display: block; }
+    }
+    .mini.go { background: none; gap: 3px; }
+    .mini.go i { padding: 0; border-radius: 50%; background: none; }
+    .mini.go i.b { background: currentColor; }
+    .mini.go i.w { border: 1.5px solid currentColor; }
+    nav .mini.go i.b { color: var(--fg); }
+    nav a:hover .mini.go i, nav a:focus-visible .mini.go i, nav a[aria-current] .mini.go i { color: var(--accent); }
     dialog audio { display: block; margin: 10px auto; }
     .voices { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; max-width: 1040px; }
     .voices p { white-space: pre-line; }
@@ -197,7 +224,7 @@
     <div class="board logo" id="logo" aria-hidden="true"></div>
   </header>
   <nav id="index" aria-label="作品目錄"></nav>
-  <nav id="side" aria-label="研究、課程、英文和其他"></nav>
+  <nav id="side" aria-label="研究、課程、語言和其他"></nav>
   <main id="page"></main>
   <dialog id="viewer">
     <div class="content"></div>
@@ -491,46 +518,62 @@
       });
     }
 
-    // 英文：一格一次學習，左邊亮起做了的項目，右邊是日期，滑過彈出句子
+    // 英文：一次學習是一組棋子，只放有做的項目；黑棋白棋輪流，分開每一次
     const SKILLS = [["pron", "音", "發音"], ["vocab", "字", "生字"], ["say", "說", "說"], ["grammar", "文", "文法"]];
 
-    function skills(entry) {
-      const box = el("span", "skills");
-      SKILLS.forEach(([key, short]) => {
-        // 文法開始學了才出現
-        if (key === "grammar" && !entry.grammar) return;
-        box.append(el("span", entry[key] ? "done" : "", short));
-      });
-      return box;
-    }
+    const unitsOf = entry => SKILLS.filter(([k]) => k !== "say" && entry[k]).map(([k, , name]) => name + " " + entry[k]).join("　");
 
     function openEnglish(entry) {
-      const units = SKILLS.filter(([k]) => k !== "say" && entry[k]).map(([k, , name]) => name + " " + entry[k]);
-      openViewer({ date: entry.date, lines: [units.join("　"), entry.say].filter(Boolean), audio: entry.audio });
+      openViewer({ date: entry.date, lines: [unitsOf(entry), entry.say].filter(Boolean), audio: entry.audio });
+    }
+
+    function session(entry, color) {
+      const b = el("button", "session " + color);
+      SKILLS.forEach(([key, short]) => {
+        if (!entry[key]) return;
+        // 有錄音的「說」角落多一個點
+        b.append(el("span", key === "say" && entry.audio ? "stone rec" : "stone", short));
+      });
+      if (!b.children.length) b.append(el("span", "stone", "·"));
+      b.append(el("span", "tip", [dots(entry.date), unitsOf(entry), entry.say].filter(Boolean).join("\n")));
+      b.setAttribute("aria-label", "英文 " + entry.date);
+      b.onclick = () => openEnglish(entry);
+      // 靠右邊的，提示往左彈，不要超出畫面
+      b.onmouseenter = b.onfocus = () => {
+        const line = b.parentElement.getBoundingClientRect();
+        b.classList.toggle("flip", b.getBoundingClientRect().left - line.left > line.width - 280);
+      };
+      return b;
     }
 
     function renderEnglish(entries) {
-      const rounds = splitRounds(entries);
-      const title = el("h2");
-      const first = el("a", "", "英文");
-      first.href = "#e" + number(rounds.length - 1);
-      title.append(first);
-      const group = el("div", "group");
-
-      rounds.forEach((list, n) => {
-        const key = "e" + number(n);
-        const pattern = PATTERNS[(n + 2) % PATTERNS.length];
-        const h = el("h2", "", "英文 " + number(n));
-        if (list.length) h.append(el("span", "", range(list)));
-        const pair = el("div", "pair");
-        const left = board(list, pattern, skills, openEnglish);
-        const right = board(list.map(e => ({ ...e, note: e.say })), pattern, dateLabel, openEnglish);
-        linkCells(left, right, list.length);
-        pair.append(left, right);
-        addView(key, "round", h, pair);
-        group.append(miniLink(key, number(n), nine(i => i < list.length ? "lit" : ""), range(list)));
+      const page = [el("h2", "", "英文")];
+      // 每個月一段棋盤線
+      const months = new Map();
+      entries.forEach(e => {
+        const m = e.date.slice(0, 7);
+        if (!months.has(m)) months.set(m, []);
+        months.get(m).push(e);
       });
-      $("#side").append(title, group);
+      let n = 0;
+      months.forEach((list, m) => {
+        const line = el("div", "stones");
+        list.forEach(e => line.append(session(e, n++ % 2 ? "white" : "black")));
+        page.push(el("h3", "dim", `${m.slice(0, 4)} 年 ${Number(m.slice(5))} 月`), line);
+      });
+      if (!entries.length) page.push(el("div", "stones"));
+      addView("en", "", ...page);
+
+      // 左列：幾顆黑白棋
+      const a = el("a");
+      a.href = "#en";
+      const icon = el("div", "mini go");
+      icon.setAttribute("aria-hidden", "true");
+      for (const c of "bbwwbbbw ") icon.append(el("i", { b: "b", w: "w" }[c] || ""));
+      a.append(icon, "英文");
+      const group = el("div", "group");
+      group.append(a);
+      $("#side").append(el("h2", "", "語言"), group);
 
       // 第一段錄音和最新一段並排，聽發音的進步
       const voiced = entries.filter(e => e.audio);
