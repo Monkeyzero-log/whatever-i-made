@@ -257,6 +257,18 @@
     .star .note { font-size: 13px; fill: var(--accent); }
     .star.planned .kcal, .star.planned .value { fill: var(--dim); }
     .star.planned .macro { stroke: var(--line); }
+    .star .track { stroke: #3a3a3a; stroke-width: 4; }
+    .star .center { fill: none; }
+    .star .arc { fill: none; stroke: var(--fg); stroke-width: 4; stroke-linecap: round; }
+    .star .arc.over, .star.planned .arc.over { stroke: var(--accent); }
+    .star.planned .arc { stroke: var(--line); }
+    .star .goal { font-size: 11px; fill: var(--dim); }
+    .star .over { fill: var(--accent); }
+    .star .left { font-size: 14px; fill: var(--fg); }
+    .star .left.over { fill: var(--accent); }
+    .plan-note { margin: 0 0 8px; text-align: center; font-size: .85rem; color: var(--accent); }
+    .chart .goal { stroke: var(--accent); stroke-dasharray: 5 5; }
+    .chart text.goal { stroke: none; fill: var(--accent); }
     .weighed { margin: 0 0 14px; text-align: center; color: var(--dim); }
     .meals { display: grid; gap: 10px; margin-top: 14px; }
     .meal { padding: 10px 14px; border: 1px solid var(--frame); }
@@ -836,6 +848,16 @@
     const kg = v => Number(v.toFixed(1));
 
     // 六角星：正三角（全穀、蔬果、肉類）＋倒三角（碳水、蛋白質、脂肪），中間是熱量
+    // 圓圈外的進度環：吃了目標的幾成，超出就變橘色
+    function ring(x, y, r, value, goal) {
+      const c = 2 * Math.PI * r;
+      return svg("circle", {
+        cx: x, cy: y, r, class: "arc" + (value > goal ? " over" : ""),
+        "stroke-dasharray": `${c * Math.min(value / goal, 1)} ${c}`, transform: `rotate(-90 ${x} ${y})`,
+      });
+    }
+
+    // 六角星：正三角（全穀、蔬果、肉類）＋倒三角（碳水、蛋白質、脂肪），中間是熱量
     function eatStar(meals, goals) {
       const ate = meals.filter(m => !isPlan(m));
       const plan = meals.filter(isPlan);
@@ -855,21 +877,50 @@
       });
       MACROS.forEach(([k, name], i) => {
         const [x, y] = down[i];
-        const value = hasKey(shown, k) ? Math.round(amount(shown, k)) + (goals[k] ? "/" + goals[k] : "") + "g" : "—";
-        s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro" }),
-          svg("text", { x, y: y - 5, class: "label on" }, name),
-          svg("text", { x, y: y + 15, class: "value" }, value));
+        const has = hasKey(shown, k);
+        const v = amount(shown, k);
+        if (goals[k]) {
+          // 有目標：環是進度，下面一行是目標
+          s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro track" }));
+          if (has) s.append(ring(x, y, 40, v, goals[k]));
+          s.append(svg("text", { x, y: y - 12, class: "label on" }, name),
+            svg("text", { x, y: y + 9, class: "value" + (v > goals[k] ? " over" : "") }, has ? Math.round(v) : "—"),
+            svg("text", { x, y: y + 25, class: "goal" }, "/ " + goals[k] + "g"));
+        } else {
+          s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro" }),
+            svg("text", { x, y: y - 5, class: "label on" }, name),
+            svg("text", { x, y: y + 15, class: "value" }, has ? Math.round(v) + "g" : "—"));
+        }
       });
 
+      const kcal = amount(shown, "kcal");
+      if (goals.kcal) {
+        s.append(svg("circle", { cx: 200, cy: 200, r: 66, class: "center track" }));
+        if (meals.length) s.append(ring(200, 200, 66, kcal, goals.kcal));
+      }
+      const extra = [];
       if (!meals.length) {
         s.append(svg("text", { x: 200, y: 206, class: "empty" }, "還沒有記錄"));
       } else {
-        s.append(svg("text", { x: 200, y: 212, class: "kcal" }, Math.round(amount(shown, "kcal"))),
-          svg("text", { x: 200, y: 236, class: "unit" }, (goals.kcal ? "/ " + goals.kcal + " " : "") + "kcal"));
-        if (!ate.length) s.append(svg("text", { x: 200, y: 168, class: "note" }, "規劃"));
-        else if (plan.length) s.append(svg("text", { x: 200, y: 258, class: "note" }, "還有規劃 +" + Math.round(amount(itemsOf(plan), "kcal"))));
+        s.append(svg("text", { x: 200, y: 212, class: "kcal" }, Math.round(kcal)),
+          svg("text", { x: 200, y: 234, class: "unit" }, (goals.kcal ? "/ " + goals.kcal + " " : "") + "kcal"));
+        if (!ate.length) s.append(svg("text", { x: 200, y: 166, class: "note" }, "規劃"));
+        // 剩多少：超出就寫超出
+        if (goals.kcal) {
+          const left = Math.round(goals.kcal - kcal);
+          s.append(svg("text", { x: 200, y: 254, class: "left" + (left < 0 ? " over" : "") }, left < 0 ? "超出 " + -left : "剩 " + left));
+        }
+        if (ate.length && plan.length) {
+          const more = Math.round(amount(itemsOf(plan), "kcal"));
+          let text = "還有規劃 +" + more + " kcal";
+          if (goals.kcal) {
+            const after = Math.round(goals.kcal - kcal - more);
+            text += after < 0 ? "，都吃完會超出 " + -after : "，都吃完還剩 " + after;
+          }
+          extra.push(el("p", "plan-note", text));
+        }
       }
-      return s;
+      return [s, ...extra];
     }
 
     function mealCard(meal) {
@@ -890,10 +941,11 @@
     }
 
     // 簡單的折線：實心點是實吃，空心點是只有規劃
-    function lineChart(points, unit, fmt, pick) {
+    // goal：有目標就畫一條虛線
+    function lineChart(points, unit, fmt, pick, goal) {
       if (!points.length) return el("p", "dim", "還沒有記錄");
-      const W = 640, H = 190, L = 48, R = 14, T = 14, B = 28;
-      const values = points.map(p => p.v);
+      const W = 640, H = 190, L = 48, R = 14, T = 18, B = 28;
+      const values = points.map(p => p.v).concat(goal ? [goal.v] : []);
       let lo = Math.min(...values), hi = Math.max(...values);
       if (hi === lo) { lo -= 1; hi += 1; }
       const t0 = new Date(points[0].date + "T00:00");
@@ -904,6 +956,8 @@
       [hi, lo].forEach(v => s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "grid" }),
         svg("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, fmt(v))));
       [points[0], points.at(-1)].forEach((p, i) => s.append(svg("text", { x: X(p.date), y: H - 8, "text-anchor": i ? "end" : "start" }, dots(p.date))));
+      if (goal) s.append(svg("line", { x1: L, x2: W - R, y1: Y(goal.v), y2: Y(goal.v), class: "goal" }),
+        svg("text", { x: W - R, y: Y(goal.v) - 6, "text-anchor": "end", class: "goal" }, goal.label));
       const solid = points.filter(p => !p.hollow);
       if (solid.length > 1) s.append(svg("polyline", { points: solid.map(p => X(p.date) + "," + Y(p.v)).join(" "), class: "line" }));
       points.forEach(p => {
@@ -962,8 +1016,11 @@
         strip.append(shift(7, "›", "後一週"));
 
         const list = (byDay.get(selected) || []).slice().sort((a, b) => order(a) - order(b));
-        focus.replaceChildren(el("h3", "dim", dots(selected) + (selected === today ? "　今天" : selected === addDays(today, 1) ? "　明天" : "")), eatStar(list, goals));
-        if (weightOn.has(selected)) focus.append(el("p", "weighed", "體重 " + weightOn.get(selected) + " kg"));
+        focus.replaceChildren(el("h3", "dim", dots(selected) + (selected === today ? "　今天" : selected === addDays(today, 1) ? "　明天" : "")), ...eatStar(list, goals));
+        if (weightOn.has(selected)) {
+          const target = goals.weight ? "　目標 " + goals.weight + " kg" + (goals.weightBy ? "（" + dots(goals.weightBy) + "）" : "") : "";
+          focus.append(el("p", "weighed", "體重 " + weightOn.get(selected) + " kg" + target));
+        }
         const cards = el("div", "meals");
         list.forEach(m => cards.append(mealCard(m)));
         if (list.length) focus.append(cards);
@@ -974,8 +1031,9 @@
           const ate = day.filter(m => !isPlan(m));
           return { date, v: Math.round(amount(itemsOf(ate.length ? ate : day), "kcal")), hollow: !ate.length };
         });
-        history.replaceChildren(el("h3", "", "每日熱量"), lineChart(kcal, "kcal", Math.round, pick),
-          el("h3", "", "體重"), lineChart(weights.map(w => ({ date: w.date, v: w.kg })), "kg", kg, pick));
+        history.replaceChildren(el("h3", "", "每日熱量"), lineChart(kcal, "kcal", Math.round, pick, goals.kcal && { v: goals.kcal, label: "目標 " + goals.kcal }),
+          el("h3", "", "體重"), lineChart(weights.map(w => ({ date: w.date, v: w.kg })), "kg", kg, pick,
+            goals.weight && { v: goals.weight, label: "目標 " + goals.weight + " kg" + (goals.weightBy ? "（" + dots(goals.weightBy) + "）" : "") }));
       }
 
       const toggle = el("button", "history-toggle", "看過往的熱量和體重");
