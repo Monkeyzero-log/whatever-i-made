@@ -229,6 +229,54 @@
       color: inherit; background: none; border: 1px solid var(--line);
     }
 
+    /* 飲食：只看一天，六角星在中間 */
+    .eat { max-width: 560px; }
+    .days { display: flex; align-items: stretch; gap: 2px; margin-bottom: 14px; }
+    .days button { padding: 4px 0; border: 0; background: none; color: var(--dim); font: inherit; cursor: pointer; }
+    .days .shift { width: 26px; font-size: 1.2rem; }
+    .day { flex: 1; display: grid; justify-items: center; gap: 2px; font-size: .7rem; border-bottom: 2px solid transparent !important; }
+    .day b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid transparent; font-size: .9rem; font-weight: 400; color: var(--fg); }
+    .day.ate b { background: var(--line); color: var(--bg); }
+    .day.plan b { border: 1px dashed var(--line); }
+    .day.on { border-bottom-color: var(--accent) !important; color: var(--accent); }
+    .days button:hover, .days button:focus-visible { color: var(--accent); outline: none; }
+    .focus h3 { text-align: center; }
+    .star { display: block; width: 100%; max-width: 420px; margin: 0 auto; }
+    .star .tri { fill: none; stroke: var(--ghost); stroke-width: 1.5; }
+    .star circle { fill: var(--bg); stroke-width: 2; }
+    .star .hint { stroke: var(--ghost); stroke-dasharray: 4 4; }
+    .star .macro { stroke: var(--line); }
+    .star text { text-anchor: middle; fill: var(--fg); font-family: inherit; }
+    .star .label { font-size: 12px; fill: var(--dim); }
+    .star .pct { font-size: 15px; fill: var(--dim); }
+    .star .value { font-size: 15px; }
+    .star .kcal { font-size: 48px; font-weight: 600; }
+    .star .unit, .star .empty { font-size: 14px; fill: var(--dim); }
+    .star .note { font-size: 13px; fill: var(--accent); }
+    .star.planned .kcal, .star.planned .value { fill: var(--dim); }
+    .weighed { margin: 0 0 14px; text-align: center; color: var(--dim); }
+    .meals { display: grid; gap: 10px; margin-top: 14px; }
+    .meal { padding: 10px 14px; border: 1px solid var(--frame); }
+    .meal.plan { border-style: dashed; color: var(--dim); }
+    .meal-head { display: flex; align-items: baseline; gap: 10px; }
+    .meal-head .tag { padding: 0 6px; border: 1px solid currentColor; font-size: .7rem; color: var(--accent); }
+    .meal.plan .tag { color: var(--dim); }
+    .meal-kcal { margin-left: auto; }
+    .meal p { margin: 4px 0 0; font-size: .8rem; }
+    .meal ul { margin: 6px 0 0; padding-left: 1.1em; font-size: .85rem; }
+    .history-toggle { display: block; margin: 36px auto 0; padding: 4px 16px; border: 1px solid var(--line); background: none; color: var(--dim); font: inherit; cursor: pointer; }
+    .history-toggle:hover, .history-toggle:focus-visible { color: var(--accent); border-color: var(--accent); }
+    .history h3 { margin-top: 24px !important; }
+    .chart { display: block; width: 100%; }
+    .chart .grid { stroke: var(--ghost); }
+    .chart .line { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+    .chart .pt { fill: var(--fg); cursor: pointer; }
+    .chart .pt.hollow { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+    .chart .pt:hover { fill: var(--accent); }
+    .chart text { fill: var(--dim); font-size: 13px; font-family: inherit; }
+    .mini.hex { display: block; background: none; }
+    .mini.hex svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 6; stroke-linejoin: round; }
+
     @media (max-width: 760px) {
       body { grid-template: none / minmax(0, 1fr); grid-auto-rows: auto; align-content: start; }
       header, #side { border-right: 0; }
@@ -264,7 +312,7 @@
     </div>
   </header>
   <nav id="index" aria-label="作品目錄"></nav>
-  <nav id="side" aria-label="研究、課程、語言和其他"></nav>
+  <nav id="side" aria-label="研究、課程、語言、生活和其他"></nav>
   <main id="page"></main>
   <dialog id="viewer">
     <div class="content"></div>
@@ -275,6 +323,8 @@
   <script src="studies.js"></script>
   <script src="english.js"></script>
   <script src="courses.js"></script>
+  <script src="meals.js"></script>
+  <script src="weight.js"></script>
   <script>
     // 每局預先排好的 ○✕，輪流使用
     const PATTERNS = ["OXXXOXOOO", "XOXOXOOXO", "OOXXXOOXO", "XOOOXXOXO", "OXOOXXXOO"];
@@ -450,6 +500,7 @@
       study: ["study", "哪怕三小都不懂，都先寫出來上傳"],
       learn: ["learn", "哪怕只是畫火柴人，學到了就上傳"],
       say: ["say", "只要學到一個單詞，都直接上傳"],
+      eat: ["eat", "哪怕只吃了一塊薯片，都直接上傳"],
     };
     const ideaKeys = new Set();
 
@@ -458,6 +509,7 @@
       if (key === "all" || /^s\d/.test(key)) return "study";
       if (key === "courses" || /^c\d/.test(key)) return "learn";
       if (key === "en" || key === "evs") return "say";
+      if (key === "eat") return "eat";
       return "made";
     }
 
@@ -755,6 +807,196 @@
       $("#side").append(el("h2", "", "課程"), group);
     }
 
+    // 飲食：只專注選的那天（預設今天）。倒三角是三大營養素，正三角只是餐盤比例的提醒
+    const pad = n => String(n).padStart(2, "0");
+    const isoDay = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    const addDays = (iso, n) => {
+      const d = new Date(iso + "T00:00");
+      d.setDate(d.getDate() + n);
+      return isoDay(d);
+    };
+    const MEAL_ORDER = ["早餐", "早午餐", "午餐", "下午茶", "晚餐", "宵夜"];
+    const MACROS = [["c", "碳水"], ["p", "蛋白質"], ["f", "脂肪"]];
+    const SVGNS = "http://www.w3.org/2000/svg";
+
+    function svg(tag, attrs = {}, text) {
+      const e = document.createElementNS(SVGNS, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]);
+      if (text != null) e.textContent = text;
+      return e;
+    }
+
+    const amount = (items, k) => items.reduce((t, i) => t + (Number(i[k]) || 0), 0);
+    const itemsOf = meals => meals.flatMap(m => m.items || []);
+    const hasKey = (items, k) => items.some(i => i[k] != null && i[k] !== "");
+    const isPlan = m => m.status === "plan";
+    const kg = v => Number(v.toFixed(1));
+
+    // 六角星：正三角（全穀、蔬果、肉類）＋倒三角（碳水、蛋白質、脂肪），中間是熱量
+    function eatStar(meals, goals) {
+      const ate = meals.filter(m => !isPlan(m));
+      const plan = meals.filter(isPlan);
+      // 有吃過就顯示實吃；只有規劃的日子（例如明天）顯示規劃
+      const shown = itemsOf(ate.length ? ate : plan);
+      const s = svg("svg", { viewBox: "0 0 400 400", class: "star" + (!ate.length && plan.length ? " planned" : "") });
+      const at = a => [200 + 150 * Math.cos(a * Math.PI / 180), 200 + 150 * Math.sin(a * Math.PI / 180)];
+      const up = [-90, 150, 30].map(at);
+      const down = [90, -150, -30].map(at);
+      [up, down].forEach(pts => s.append(svg("polygon", { points: pts.map(p => p.join(",")).join(" "), class: "tri" })));
+
+      [["全穀", "25%"], ["蔬果", "50%"], ["肉類", "25%"]].forEach(([name, pct], i) => {
+        const [x, y] = up[i];
+        s.append(svg("circle", { cx: x, cy: y, r: 40, class: "hint" }),
+          svg("text", { x, y: y - 5, class: "label" }, name),
+          svg("text", { x, y: y + 15, class: "pct" }, pct));
+      });
+      MACROS.forEach(([k, name], i) => {
+        const [x, y] = down[i];
+        const value = hasKey(shown, k) ? Math.round(amount(shown, k)) + (goals[k] ? "/" + goals[k] : "") + "g" : "—";
+        s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro" }),
+          svg("text", { x, y: y - 5, class: "label" }, name),
+          svg("text", { x, y: y + 15, class: "value" }, value));
+      });
+
+      if (!meals.length) {
+        s.append(svg("text", { x: 200, y: 206, class: "empty" }, "還沒有記錄"));
+      } else {
+        s.append(svg("text", { x: 200, y: 212, class: "kcal" }, Math.round(amount(shown, "kcal"))),
+          svg("text", { x: 200, y: 236, class: "unit" }, (goals.kcal ? "/ " + goals.kcal + " " : "") + "kcal"));
+        if (!ate.length) s.append(svg("text", { x: 200, y: 168, class: "note" }, "規劃"));
+        else if (plan.length) s.append(svg("text", { x: 200, y: 258, class: "note" }, "還有規劃 +" + Math.round(amount(itemsOf(plan), "kcal"))));
+      }
+      return s;
+    }
+
+    function mealCard(meal) {
+      const plan = isPlan(meal);
+      const items = meal.items || [];
+      const box = el("div", "meal" + (plan ? " plan" : ""));
+      const head = el("div", "meal-head");
+      head.append(el("strong", "", meal.meal || "一餐"), el("span", "tag", plan ? "規劃" : "已吃"),
+        el("span", "meal-kcal", Math.round(amount(items, "kcal")) + " kcal"));
+      box.append(head);
+      const macros = MACROS.filter(([k]) => hasKey(items, k)).map(([k, name]) => name + " " + Math.round(amount(items, k)) + "g");
+      if (macros.length) box.append(el("p", "dim", macros.join("　")));
+      const list = el("ul");
+      items.forEach(i => list.append(el("li", "", [i.name, i.g != null ? i.g + "g" : "", i.kcal != null ? Math.round(i.kcal) + " kcal" : ""].filter(Boolean).join(" · "))));
+      box.append(list);
+      if (meal.note) box.append(el("p", "dim", meal.note));
+      return box;
+    }
+
+    // 簡單的折線：實心點是實吃，空心點是只有規劃
+    function lineChart(points, unit, fmt, pick) {
+      if (!points.length) return el("p", "dim", "還沒有記錄");
+      const W = 640, H = 190, L = 48, R = 14, T = 14, B = 28;
+      const values = points.map(p => p.v);
+      let lo = Math.min(...values), hi = Math.max(...values);
+      if (hi === lo) { lo -= 1; hi += 1; }
+      const t0 = new Date(points[0].date + "T00:00");
+      const span = new Date(points.at(-1).date + "T00:00") - t0;
+      const X = d => span ? L + (W - L - R) * ((new Date(d + "T00:00") - t0) / span) : (L + W - R) / 2;
+      const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+      const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
+      [hi, lo].forEach(v => s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "grid" }),
+        svg("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, fmt(v))));
+      [points[0], points.at(-1)].forEach((p, i) => s.append(svg("text", { x: X(p.date), y: H - 8, "text-anchor": i ? "end" : "start" }, dots(p.date))));
+      const solid = points.filter(p => !p.hollow);
+      if (solid.length > 1) s.append(svg("polyline", { points: solid.map(p => X(p.date) + "," + Y(p.v)).join(" "), class: "line" }));
+      points.forEach(p => {
+        const c = svg("circle", { cx: X(p.date), cy: Y(p.v), r: 4.5, class: "pt" + (p.hollow ? " hollow" : "") });
+        c.append(svg("title", {}, dots(p.date) + "　" + fmt(p.v) + " " + unit + (p.hollow ? "（規劃）" : "")));
+        c.onclick = () => pick(p.date);
+        s.append(c);
+      });
+      return s;
+    }
+
+    function renderEat(meals, weights, goals) {
+      const today = isoDay(new Date());
+      let selected = today;
+      let anchor = today;
+      const byDay = new Map();
+      meals.forEach(m => {
+        if (!byDay.has(m.date)) byDay.set(m.date, []);
+        byDay.get(m.date).push(m);
+      });
+      const weightOn = new Map(weights.map(w => [w.date, w.kg]));
+      const order = m => (MEAL_ORDER.indexOf(m.meal) + 1) || 99;
+
+      const strip = el("div", "days");
+      const focus = el("div", "focus");
+      const history = el("div", "history");
+      history.hidden = true;
+
+      function pick(date) {
+        selected = anchor = date;
+        draw();
+        $("#page").scrollIntoView();
+      }
+
+      function draw() {
+        // 日期列：選的那天前 5 天到後 1 天，像 Calsee 的一週
+        strip.replaceChildren();
+        const shift = (n, text, label) => {
+          const b = el("button", "shift", text);
+          b.setAttribute("aria-label", label);
+          b.onclick = () => { anchor = addDays(anchor, n); draw(); };
+          return b;
+        };
+        strip.append(shift(-7, "‹", "前一週"));
+        for (let n = -5; n <= 1; n++) {
+          const date = addDays(anchor, n);
+          const list = byDay.get(date) || [];
+          const state = list.some(m => !isPlan(m)) ? " ate" : list.length ? " plan" : "";
+          const b = el("button", "day" + state + (date === selected ? " on" : ""));
+          const d = new Date(date + "T00:00");
+          b.append(el("span", "", date === today ? "今天" : "日一二三四五六"[d.getDay()]), el("b", "", d.getDate()));
+          b.setAttribute("aria-label", date);
+          b.onclick = () => { selected = date; draw(); };
+          strip.append(b);
+        }
+        strip.append(shift(7, "›", "後一週"));
+
+        const list = (byDay.get(selected) || []).slice().sort((a, b) => order(a) - order(b));
+        focus.replaceChildren(el("h3", "dim", dots(selected) + (selected === today ? "　今天" : selected === addDays(today, 1) ? "　明天" : "")), eatStar(list, goals));
+        if (weightOn.has(selected)) focus.append(el("p", "weighed", "體重 " + weightOn.get(selected) + " kg"));
+        const cards = el("div", "meals");
+        list.forEach(m => cards.append(mealCard(m)));
+        if (list.length) focus.append(cards);
+
+        // 過往：點了才展開
+        const kcal = [...byDay.keys()].sort().map(date => {
+          const day = byDay.get(date);
+          const ate = day.filter(m => !isPlan(m));
+          return { date, v: Math.round(amount(itemsOf(ate.length ? ate : day), "kcal")), hollow: !ate.length };
+        });
+        history.replaceChildren(el("h3", "", "每日熱量"), lineChart(kcal, "kcal", Math.round, pick),
+          el("h3", "", "體重"), lineChart(weights.map(w => ({ date: w.date, v: w.kg })), "kg", kg, pick));
+      }
+
+      const toggle = el("button", "history-toggle", "看過往的熱量和體重");
+      toggle.onclick = () => {
+        history.hidden = !history.hidden;
+        toggle.textContent = history.hidden ? "看過往的熱量和體重" : "收起過往";
+      };
+      draw();
+      addView("eat", "eat", el("h2", "", "飲食"), strip, focus, toggle, history);
+
+      // 左列：小小的六角星
+      const a = el("a");
+      a.href = "#eat";
+      const icon = el("div", "mini hex");
+      icon.setAttribute("aria-hidden", "true");
+      const star = svg("svg", { viewBox: "0 0 100 100" });
+      star.append(svg("polygon", { points: "50,6 88,72 12,72" }), svg("polygon", { points: "50,94 12,28 88,28" }));
+      icon.append(star);
+      a.append(icon, "飲食");
+      const group = el("div", "group");
+      group.append(a);
+      $("#side").append(el("h2", "", "生活"), group);
+    }
+
     // 標題下的小井字
     function renderLogo() {
       for (const c of "O  XX.O O") {
@@ -790,6 +1032,8 @@
       renderIndex(rounds, studies);
       renderCourses(courses);
       renderEnglish([...(window.ENGLISH || [])].sort((a, b) => a.date.localeCompare(b.date)));
+      const byDate = (a, b) => a.date.localeCompare(b.date);
+      renderEat([...(window.MEALS || [])].sort(byDate), [...(window.WEIGHT || [])].sort(byDate), window.GOALS || {});
       if (hasCompare) sideLink("vs", "最初與現在");
       // 打開時是最新一局有畫的
       const home = "r" + number(Math.max(0, Math.ceil(works.length / 9) - 1));
