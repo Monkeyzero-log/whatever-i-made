@@ -245,15 +245,18 @@
     .star .tri { fill: none; stroke: var(--ghost); stroke-width: 1.5; }
     .star circle { fill: var(--bg); stroke-width: 2; }
     .star .hint { stroke: var(--ghost); stroke-dasharray: 4 4; }
-    .star .macro { stroke: var(--line); }
+    .star .macro { stroke: var(--fg); }
+    .star .label.on { fill: var(--fg); }
     .star text { text-anchor: middle; fill: var(--fg); font-family: inherit; }
     .star .label { font-size: 12px; fill: var(--dim); }
     .star .pct { font-size: 15px; fill: var(--dim); }
     .star .value { font-size: 15px; }
     .star .kcal { font-size: 48px; font-weight: 600; }
-    .star .unit, .star .empty { font-size: 14px; fill: var(--dim); }
+    .star .unit { font-size: 14px; fill: var(--dim); }
+    .star .empty { font-size: 15px; fill: var(--fg); }
     .star .note { font-size: 13px; fill: var(--accent); }
     .star.planned .kcal, .star.planned .value { fill: var(--dim); }
+    .star.planned .macro { stroke: var(--line); }
     .weighed { margin: 0 0 14px; text-align: center; color: var(--dim); }
     .meals { display: grid; gap: 10px; margin-top: 14px; }
     .meal { padding: 10px 14px; border: 1px solid var(--frame); }
@@ -854,7 +857,7 @@
         const [x, y] = down[i];
         const value = hasKey(shown, k) ? Math.round(amount(shown, k)) + (goals[k] ? "/" + goals[k] : "") + "g" : "—";
         s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro" }),
-          svg("text", { x, y: y - 5, class: "label" }, name),
+          svg("text", { x, y: y - 5, class: "label on" }, name),
           svg("text", { x, y: y + 15, class: "value" }, value));
       });
 
