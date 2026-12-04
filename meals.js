@@ -28,4 +28,4 @@ window.MEALS = [
 
 // 每日目標：kcal 熱量、p 蛋白質、f 脂肪、c 碳水（克）；weight 目標體重（公斤）、weightBy 目標日期。
 // 不想要哪一項就刪掉那一項，全部刪掉就不顯示目標和剩餘。
-window.GOALS = { kcal: 1550, p: 105, f: 55, c: 185, weight: 75, weightBy: "2027-01-31" };
+window.GOALS = { kcal: 1550, p: 105, f: 55, c: 185, weight: 80 };
