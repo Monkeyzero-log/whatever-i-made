@@ -7,7 +7,7 @@
 - `images/`、`audio/`
 - `works.js`、`studies.js`、`courses.js`、`english.js`
 
-`meals.js`、`weight.js` 是飲食 bot 的，不要改。
+`meals.js`、`weight.js` 是卡路里君 的，不要改。
 
 ## 主人會怎樣傳過來
 

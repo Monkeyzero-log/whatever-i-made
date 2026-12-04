@@ -5,7 +5,7 @@
 | bot | 負責 | 說明 |
 |---|---|---|
 | Github君 | 畫、研究、想畫、Krenz 課程、英文 | [bots/draw.md](bots/draw.md) |
-| 飲食 bot | 每一餐、明天的規劃、體重 | [bots/eat.md](bots/eat.md) |
+| 卡路里君 | 每一餐、明天的規劃、體重 | [bots/eat.md](bots/eat.md) |
 
 - 網站：<https://monkeyzero-log.github.io/whatever-i-made/>
 - Repo：`Monkeyzero-log/whatever-i-made`，分支 `main`，GitHub Pages 從 `main` 的根目錄發布
