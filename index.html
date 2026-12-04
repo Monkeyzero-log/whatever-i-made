@@ -955,7 +955,10 @@
       const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
       [hi, lo].forEach(v => s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "grid" }),
         svg("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, fmt(v))));
-      [points[0], points.at(-1)].forEach((p, i) => s.append(svg("text", { x: X(p.date), y: H - 8, "text-anchor": i ? "end" : "start" }, dots(p.date))));
+      // 日期只寫月/日；第一天和最後一天太近就只寫最後一天，免得疊在一起
+      const md = d => Number(d.slice(5, 7)) + "/" + Number(d.slice(8));
+      const ends = points.length > 1 && X(points.at(-1).date) - X(points[0].date) > 80 ? [points[0], points.at(-1)] : [points.at(-1)];
+      ends.forEach((p, i) => s.append(svg("text", { x: X(p.date), y: H - 8, "text-anchor": ends.length === 1 ? (span ? "end" : "middle") : i ? "end" : "start" }, md(p.date))));
       if (goal) s.append(svg("line", { x1: L, x2: W - R, y1: Y(goal.v), y2: Y(goal.v), class: "goal" }),
         svg("text", { x: W - R, y: Y(goal.v) - 6, "text-anchor": "end", class: "goal" }, goal.label));
       const solid = points.filter(p => !p.hollow);
