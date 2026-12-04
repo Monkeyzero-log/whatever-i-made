@@ -8,7 +8,7 @@
 - 留下進步的過程
 - 借用井字、棋盤這類簡單又有趣的概念排版，不花俏但要好看
 
-日常上傳交給 Github君（Grok 的機器人），它的操作說明在 [BOT.md](BOT.md)。
+日常上傳交給 Grok 的機器人：Github君 負責畫、研究、課程和英文，飲食 bot 負責每一餐和體重。共通規則在 [BOT.md](BOT.md)，各自的說明在 [bots/draw.md](bots/draw.md) 和 [bots/eat.md](bots/eat.md)。
 
 自己用電腦上傳時：
 
