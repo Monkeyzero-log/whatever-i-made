@@ -279,6 +279,11 @@
     .meal-kcal { margin-left: auto; }
     .meal p { margin: 4px 0 0; font-size: .8rem; }
     .meal ul { margin: 6px 0 0; padding-left: 1.1em; font-size: .85rem; }
+    .review { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--frame); }
+    .review h3 { margin-bottom: 8px !important; }
+    .review ul { margin: 0; padding: 0; list-style: none; }
+    .review li { display: grid; grid-template-columns: 3.2em 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--ghost); white-space: pre-line; }
+    .review time { color: var(--accent); font-variant-numeric: tabular-nums; }
     .history-toggle { display: block; margin: 36px auto 0; padding: 4px 16px; border: 1px solid var(--line); background: none; color: var(--dim); font: inherit; cursor: pointer; }
     .history-toggle:hover, .history-toggle:focus-visible { color: var(--accent); border-color: var(--accent); }
     .history h3 { margin-top: 24px !important; }
@@ -340,6 +345,7 @@
   <script src="courses.js"></script>
   <script src="meals.js"></script>
   <script src="weight.js"></script>
+  <script src="review.js"></script>
   <script>
     // 每局預先排好的 ○✕，輪流使用
     const PATTERNS = ["OXXXOXOOO", "XOXOXOOXO", "OOXXXOOXO", "XOOOXXOXO", "OXOOXXXOO"];
@@ -972,7 +978,7 @@
       return s;
     }
 
-    function renderEat(meals, weights, goals) {
+    function renderEat(meals, weights, goals, reviews) {
       const today = isoDay(new Date());
       let selected = today;
       let anchor = today;
@@ -1045,7 +1051,19 @@
         toggle.textContent = history.hidden ? "看過往的熱量和體重" : "收起過往";
       };
       draw();
-      addView("eat", "eat", el("h2", "", "飲食"), strip, focus, toggle, history);
+
+      // 飲食覆盤：一直累積，最新的在上面，提醒自己
+      const review = el("div", "review");
+      review.append(el("h3", "", "飲食覆盤"));
+      if (!reviews.length) review.append(el("p", "dim", "還沒有記錄"));
+      const notes = el("ul");
+      reviews.slice().reverse().forEach(r => {
+        const li = el("li");
+        li.append(el("time", "", Number(r.date.slice(5, 7)) + "/" + Number(r.date.slice(8))), el("span", "", r.text));
+        notes.append(li);
+      });
+      if (reviews.length) review.append(notes);
+      addView("eat", "eat", el("h2", "", "飲食"), strip, focus, review, toggle, history);
 
       // 左列：小小的六角星
       const a = el("a");
@@ -1097,7 +1115,7 @@
       renderCourses(courses);
       renderEnglish([...(window.ENGLISH || [])].sort((a, b) => a.date.localeCompare(b.date)));
       const byDate = (a, b) => a.date.localeCompare(b.date);
-      renderEat([...(window.MEALS || [])].sort(byDate), [...(window.WEIGHT || [])].sort(byDate), window.GOALS || {});
+      renderEat([...(window.MEALS || [])].sort(byDate), [...(window.WEIGHT || [])].sort(byDate), window.GOALS || {}, [...(window.REVIEW || [])].sort(byDate));
       if (hasCompare) sideLink("vs", "最初與現在");
       // 打開時是最新一局有畫的
       const home = "r" + number(Math.max(0, Math.ceil(works.length / 9) - 1));

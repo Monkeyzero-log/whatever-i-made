@@ -7,7 +7,7 @@
 - `images/`、`audio/`
 - `works.js`、`studies.js`、`courses.js`、`english.js`
 
-`meals.js`、`weight.js` 是卡路里君的，不要改。
+`meals.js`、`weight.js`、`review.js` 是卡路里君的，不要改。
 
 ## 主人會怎樣傳過來
 
