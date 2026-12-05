@@ -264,6 +264,8 @@
     .star.planned .arc { stroke: var(--line); }
     .star .goal { font-size: 11px; fill: var(--dim); }
     .star text.over { fill: var(--accent); }
+    .star .arc.over.fill { fill: var(--accent); }
+    .star text.hot { fill: #111; }
     .star .left { font-size: 14px; fill: var(--fg); }
     .star .left.over { fill: var(--accent); }
     .plan-note { margin: 0 0 8px; text-align: center; font-size: .85rem; color: var(--accent); }
@@ -855,10 +857,10 @@
 
     // 六角星：正三角（全穀、蔬果、肉類）＋倒三角（碳水、蛋白質、脂肪），中間是熱量
     // 圓圈外的進度環：吃了目標的幾成，超出就變橘色
-    function ring(x, y, r, value, goal) {
+    function ring(x, y, r, value, goal, fill = false) {
       const c = 2 * Math.PI * r;
       return svg("circle", {
-        cx: x, cy: y, r, class: "arc" + (value > goal ? " over" : ""),
+        cx: x, cy: y, r, class: "arc" + (value > goal ? " over" + (fill ? " fill" : "") : ""),
         "stroke-dasharray": `${c * Math.min(value / goal, 1)} ${c}`, transform: `rotate(-90 ${x} ${y})`,
       });
     }
@@ -888,10 +890,12 @@
         if (goals[k]) {
           // 有目標：環是進度，下面一行是目標
           s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro track" }));
-          if (has) s.append(ring(x, y, 40, v, goals[k]));
-          s.append(svg("text", { x, y: y - 12, class: "label on" }, name),
-            svg("text", { x, y: y + 9, class: "value" + (v > goals[k] ? " over" : "") }, has ? Math.round(v) : "—"),
-            svg("text", { x, y: y + 25, class: "goal" }, "/ " + goals[k] + "g"));
+          // 超出：整個圓變橘色，字變黑
+          const hot = has && v > goals[k] ? " hot" : "";
+          if (has) s.append(ring(x, y, 40, v, goals[k], true));
+          s.append(svg("text", { x, y: y - 12, class: "label on" + hot }, name),
+            svg("text", { x, y: y + 9, class: "value" + hot }, has ? Math.round(v) : "—"),
+            svg("text", { x, y: y + 25, class: "goal" + hot }, "/ " + goals[k] + "g"));
         } else {
           s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro" }),
             svg("text", { x, y: y - 5, class: "label on" }, name),
