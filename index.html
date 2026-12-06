@@ -266,6 +266,18 @@
     .star text.over { fill: var(--accent); }
     .star .arc.over.fill { fill: var(--accent); }
     .star text.hot { fill: #111; }
+    /* 正三角（鹽、糖、纖維）：平常藍色，超出黃色，和倒三角的白色、橘色分開 */
+    .star .tri.x { stroke: #2b4256; }
+    .star .macro.x { stroke: #7cb7e8; }
+    .star .macro.x.track { stroke: #263848; }
+    .star .arc.x { stroke: #7cb7e8; }
+    .star .arc.x.over { stroke: #f2c14e; }
+    .star .arc.x.over.fill { fill: #f2c14e; }
+    .star text.x { fill: #7cb7e8; }
+    .star text.goal.x { fill: #5a7f9c; }
+    .star text.x.over { fill: #f2c14e; }
+    .star text.x.hot { fill: #111; }
+    .star.planned .arc.x { stroke: #4a6378; }
     .star .left { font-size: 14px; fill: var(--fg); }
     .star .left.over { fill: var(--accent); }
     .plan-note { margin: 0 0 8px; text-align: center; font-size: .85rem; color: var(--accent); }
@@ -876,7 +888,7 @@
       const at = a => [200 + 150 * Math.cos(a * Math.PI / 180), 200 + 150 * Math.sin(a * Math.PI / 180)];
       const up = [-90, 150, 30].map(at);
       const down = [90, -150, -30].map(at);
-      [up, down].forEach(pts => s.append(svg("polygon", { points: pts.map(p => p.join(",")).join(" "), class: "tri" })));
+      [up, down].forEach((pts, i) => s.append(svg("polygon", { points: pts.map(p => p.join(",")).join(" "), class: "tri" + (i ? "" : " x") })));
 
       // 正三角：鹽、添加糖、纖維。鹽和糖是上限（超過變色，到天花板整個變橘），纖維是下限（達到就算達標）
       EXTRAS.forEach(([k, name], i) => {
@@ -887,10 +899,11 @@
         const v = Number(amount(known, k).toFixed(1));
         const shownV = has ? v + (known.length < shown.length ? "+" : "") : "—";
         const goal = goals[k];
-        s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro" + (goal ? " track" : "") }));
+        // 正三角全部加上 x，用藍色和黃色，跟倒三角的白色和橘色分開
+        s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro x" + (goal ? " track" : "") }));
         if (!goal) {
-          s.append(svg("text", { x, y: y - 5, class: "label on" }, name),
-            svg("text", { x, y: y + 15, class: "value" }, has ? shownV + "g" : "—"));
+          s.append(svg("text", { x, y: y - 5, class: "label on x" }, name),
+            svg("text", { x, y: y + 15, class: "value x" }, has ? shownV + "g" : "—"));
           return;
         }
         const cap = goals[k + "Cap"];
@@ -898,8 +911,12 @@
         if (has && k === "fiber") level = v >= goal ? "done" : "";
         else if (has && cap && (k === "salt" ? v >= cap : v > cap)) level = "hot";
         else if (has && v > goal) level = "warn";
-        if (has) s.append(ring(x, y, 40, k === "fiber" ? Math.min(v, goal) : v, goal, level === "hot"));
-        const hot = level === "hot" ? " hot" : "";
+        if (has) {
+          const arc = ring(x, y, 40, k === "fiber" ? Math.min(v, goal) : v, goal, level === "hot");
+          arc.classList.add("x");
+          s.append(arc);
+        }
+        const hot = (level === "hot" ? " hot" : "") + " x";
         const sub = k === "fiber" ? (level === "done" ? "達標" : "/ " + goal + "g") : "/ " + goal + (cap ? " · " + cap : "") + "g";
         s.append(svg("text", { x, y: y - 12, class: "label on" + hot }, name),
           svg("text", { x, y: y + 9, class: "value" + hot + (level === "warn" ? " over" : "") }, shownV),
