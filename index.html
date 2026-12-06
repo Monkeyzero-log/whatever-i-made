@@ -282,6 +282,9 @@
     .star .left.over { fill: var(--accent); }
     .plan-note { margin: 0 0 8px; text-align: center; font-size: .85rem; color: var(--accent); }
     .chart .goal { stroke: var(--accent); stroke-dasharray: 5 5; }
+    .chart .line.low { stroke: #7cb7e8; }
+    .chart .pt.low { fill: #7cb7e8; }
+    .bp-high { color: var(--accent); }
     .chart text.goal { stroke: none; fill: var(--accent); }
     .weighed { margin: 0 0 14px; text-align: center; color: var(--dim); }
     .meals { display: grid; gap: 10px; margin-top: 14px; }
@@ -360,6 +363,7 @@
   <script src="meals.js"></script>
   <script src="weight.js"></script>
   <script src="review.js"></script>
+  <script src="bp.js"></script>
   <script>
     // 每局預先排好的 ○✕，輪流使用
     const PATTERNS = ["OXXXOXOOO", "XOXOXOOXO", "OOXXXOOXO", "XOOOXXOXO", "OXOOXXXOO"];
@@ -991,38 +995,42 @@
     }
 
     // 簡單的折線：實心點是實吃，空心點是只有規劃
-    // goal：有目標就畫一條虛線
-    function lineChart(points, unit, fmt, pick, goal) {
-      if (!points.length) return el("p", "dim", "還沒有記錄");
+    // 折線圖：series 可以有幾條線（血壓有上壓和下壓）；goals 是虛線；range 讓幾張圖用同一條時間軸
+    function lineChart(series, { unit, fmt, pick, goals = [], range }) {
+      const all = series.flatMap(x => x.points);
+      if (!all.length) return el("p", "dim", "還沒有記錄");
       const W = 640, H = 190, L = 48, R = 14, T = 18, B = 28;
-      const values = points.map(p => p.v).concat(goal ? [goal.v] : []);
+      const values = all.map(p => p.v).concat(goals.map(g => g.v));
       let lo = Math.min(...values), hi = Math.max(...values);
       if (hi === lo) { lo -= 1; hi += 1; }
-      const t0 = new Date(points[0].date + "T00:00");
-      const span = new Date(points.at(-1).date + "T00:00") - t0;
+      const [d0, d1] = range;
+      const t0 = new Date(d0 + "T00:00");
+      const span = new Date(d1 + "T00:00") - t0;
       const X = d => span ? L + (W - L - R) * ((new Date(d + "T00:00") - t0) / span) : (L + W - R) / 2;
       const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
       const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
       [hi, lo].forEach(v => s.append(svg("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "grid" }),
         svg("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, fmt(v))));
-      // 日期只寫月/日；第一天和最後一天太近就只寫最後一天，免得疊在一起
+      // 日期只寫月/日；頭尾太近就只寫最後一天，免得疊在一起
       const md = d => Number(d.slice(5, 7)) + "/" + Number(d.slice(8));
-      const ends = points.length > 1 && X(points.at(-1).date) - X(points[0].date) > 80 ? [points[0], points.at(-1)] : [points.at(-1)];
-      ends.forEach((p, i) => s.append(svg("text", { x: X(p.date), y: H - 8, "text-anchor": ends.length === 1 ? (span ? "end" : "middle") : i ? "end" : "start" }, md(p.date))));
-      if (goal) s.append(svg("line", { x1: L, x2: W - R, y1: Y(goal.v), y2: Y(goal.v), class: "goal" }),
-        svg("text", { x: W - R, y: Y(goal.v) - 6, "text-anchor": "end", class: "goal" }, goal.label));
-      const solid = points.filter(p => !p.hollow);
-      if (solid.length > 1) s.append(svg("polyline", { points: solid.map(p => X(p.date) + "," + Y(p.v)).join(" "), class: "line" }));
-      points.forEach(p => {
-        const c = svg("circle", { cx: X(p.date), cy: Y(p.v), r: 4.5, class: "pt" + (p.hollow ? " hollow" : "") });
-        c.append(svg("title", {}, dots(p.date) + "　" + fmt(p.v) + " " + unit + (p.hollow ? "（規劃）" : "")));
-        c.onclick = () => pick(p.date);
-        s.append(c);
+      const ends = span && X(d1) - X(d0) > 80 ? [d0, d1] : [d1];
+      ends.forEach((d, i) => s.append(svg("text", { x: X(d), y: H - 8, "text-anchor": ends.length === 1 ? (span ? "end" : "middle") : i ? "end" : "start" }, md(d))));
+      goals.forEach(g => s.append(svg("line", { x1: L, x2: W - R, y1: Y(g.v), y2: Y(g.v), class: "goal" }),
+        svg("text", { x: W - R, y: Y(g.v) - 6, "text-anchor": "end", class: "goal" }, g.label)));
+      series.forEach(({ points, cls = "", name = "" }) => {
+        const solid = points.filter(p => !p.hollow);
+        if (solid.length > 1) s.append(svg("polyline", { points: solid.map(p => X(p.date) + "," + Y(p.v)).join(" "), class: "line " + cls }));
+        points.forEach(p => {
+          const c = svg("circle", { cx: X(p.date), cy: Y(p.v), r: 4.5, class: "pt " + cls + (p.hollow ? " hollow" : "") });
+          c.append(svg("title", {}, dots(p.date) + "　" + name + fmt(p.v) + " " + unit + (p.hollow ? "（規劃）" : "")));
+          c.onclick = () => pick(p.date);
+          s.append(c);
+        });
       });
       return s;
     }
 
-    function renderEat(meals, weights, goals, reviews) {
+    function renderEat(meals, weights, goals, reviews, pressures) {
       const today = isoDay(new Date());
       let selected = today;
       let anchor = today;
@@ -1032,6 +1040,13 @@
         byDay.get(m.date).push(m);
       });
       const weightOn = new Map(weights.map(w => [w.date, w.kg]));
+      // 血壓：一天可以有早晚幾次
+      const bpOn = new Map();
+      pressures.forEach(b => {
+        if (!bpOn.has(b.date)) bpOn.set(b.date, []);
+        bpOn.get(b.date).push(b);
+      });
+      const high = b => (goals.bpSys && b.sys > goals.bpSys) || (goals.bpDia && b.dia > goals.bpDia);
       const order = m => (MEAL_ORDER.indexOf(m.meal) + 1) || 99;
 
       const strip = el("div", "days");
@@ -1074,6 +1089,17 @@
           const target = goals.weight ? "　目標 " + goals.weight + " kg" + (goals.weightBy ? "（" + dots(goals.weightBy) + "）" : "") : "";
           focus.append(el("p", "weighed", "體重 " + weightOn.get(selected) + " kg" + target));
         }
+        if (bpOn.has(selected)) {
+          const line = el("p", "weighed");
+          line.append("血壓 ");
+          bpOn.get(selected).slice().sort((a, b) => (a.time || "").localeCompare(b.time || "")).forEach((b, i) => {
+            if (i) line.append("　");
+            const r = el("span", high(b) ? "bp-high" : "", (b.time ? b.time + " " : "") + b.sys + "/" + b.dia + (b.pulse ? "（心率 " + b.pulse + "）" : ""));
+            line.append(r);
+          });
+          if (goals.bpSys) line.append(el("span", "dim", "　目標 " + goals.bpSys + "/" + goals.bpDia));
+          focus.append(line);
+        }
         const cards = el("div", "meals");
         list.forEach(m => cards.append(mealCard(m)));
         if (list.length) focus.append(cards);
@@ -1084,15 +1110,33 @@
           const ate = day.filter(m => !isPlan(m));
           return { date, v: Math.round(amount(itemsOf(ate.length ? ate : day), "kcal")), hollow: !ate.length };
         });
-        history.replaceChildren(el("h3", "", "每日熱量"), lineChart(kcal, "kcal", Math.round, pick, goals.kcal && { v: goals.kcal, label: "目標 " + goals.kcal }),
-          el("h3", "", "體重"), lineChart(weights.map(w => ({ date: w.date, v: w.kg })), "kg", kg, pick,
-            goals.weight && { v: goals.weight, label: "目標 " + goals.weight + " kg" + (goals.weightBy ? "（" + dots(goals.weightBy) + "）" : "") }));
+        // 血壓：每天取平均畫線，點開那天看每一次
+        const bpDays = [...bpOn.keys()].sort().map(date => {
+          const list = bpOn.get(date);
+          return { date, sys: Math.round(amount(list, "sys") / list.length), dia: Math.round(amount(list, "dia") / list.length) };
+        });
+        // 三張圖用同一條時間軸，上下對照
+        const dates = [...kcal.map(p => p.date), ...weights.map(w => w.date), ...bpDays.map(b => b.date)].sort();
+        const range = [dates[0], dates.at(-1)];
+        const target = (v, label) => v ? [{ v, label }] : [];
+        history.replaceChildren(
+          el("h3", "", "每日熱量"),
+          lineChart([{ points: kcal }], { unit: "kcal", fmt: Math.round, pick, range, goals: target(goals.kcal, "目標 " + goals.kcal) }),
+          el("h3", "", "體重"),
+          lineChart([{ points: weights.map(w => ({ date: w.date, v: w.kg })) }], { unit: "kg", fmt: kg, pick, range,
+            goals: target(goals.weight, "目標 " + goals.weight + " kg" + (goals.weightBy ? "（" + dots(goals.weightBy) + "）" : "")) }),
+          el("h3", "", "血壓"),
+          lineChart([
+            { points: bpDays.map(b => ({ date: b.date, v: b.sys })), name: "上壓 " },
+            { points: bpDays.map(b => ({ date: b.date, v: b.dia })), cls: "low", name: "下壓 " },
+          ], { unit: "mmHg", fmt: Math.round, pick, range,
+            goals: [...target(goals.bpSys, "目標上壓 " + goals.bpSys), ...target(goals.bpDia, "目標下壓 " + goals.bpDia)] }));
       }
 
-      const toggle = el("button", "history-toggle", "看過往的熱量和體重");
+      const toggle = el("button", "history-toggle", "看過往的熱量、體重和血壓");
       toggle.onclick = () => {
         history.hidden = !history.hidden;
-        toggle.textContent = history.hidden ? "看過往的熱量和體重" : "收起過往";
+        toggle.textContent = history.hidden ? "看過往的熱量、體重和血壓" : "收起過往";
       };
       draw();
 
@@ -1159,7 +1203,7 @@
       renderCourses(courses);
       renderEnglish([...(window.ENGLISH || [])].sort((a, b) => a.date.localeCompare(b.date)));
       const byDate = (a, b) => a.date.localeCompare(b.date);
-      renderEat([...(window.MEALS || [])].sort(byDate), [...(window.WEIGHT || [])].sort(byDate), window.GOALS || {}, [...(window.REVIEW || [])].sort(byDate));
+      renderEat([...(window.MEALS || [])].sort(byDate), [...(window.WEIGHT || [])].sort(byDate), window.GOALS || {}, [...(window.REVIEW || [])].sort(byDate), [...(window.BP || [])].sort(byDate));
       if (hasCompare) sideLink("vs", "最初與現在");
       // 打開時是最新一局有畫的
       const home = "r" + number(Math.max(0, Math.ceil(works.length / 9) - 1));

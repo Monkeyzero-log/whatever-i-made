@@ -92,6 +92,6 @@ window.MEALS = [
 ];
 
 // 每日目標：kcal 熱量、p 蛋白質、f 脂肪、c 碳水（克）；weight 目標體重（公斤）、weightBy 目標日期。
-// salt 鹽目標、saltCap 鹽的天花板；sugar 添加糖目標、sugarCap 添加糖上限；fiber 纖維至少要吃到的量（克）。
+// bpSys、bpDia 血壓目標（上壓、下壓）；salt 鹽目標、saltCap 鹽的天花板；sugar 添加糖目標、sugarCap 添加糖上限；fiber 纖維至少要吃到的量（克）。
 // 不想要哪一項就刪掉那一項，全部刪掉就不顯示目標和剩餘。
-window.GOALS = { kcal: 1600, p: 105, f: 55, c: 185, weight: 80, salt: 5, saltCap: 7, sugar: 25, sugarCap: 50, fiber: 25 };
+window.GOALS = { kcal: 1600, p: 105, f: 55, c: 185, weight: 80, salt: 5, saltCap: 7, sugar: 25, sugarCap: 50, fiber: 25, bpSys: 135, bpDia: 87 };
