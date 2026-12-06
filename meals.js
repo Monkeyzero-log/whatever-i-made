@@ -5,13 +5,15 @@
 //   meal: "午餐",           // 早餐／午餐／晚餐／點心，自由寫
 //   status: "plan",         // plan 已規劃（還沒吃），ate 已確認實吃
 //   items: [
-//     { name: "白飯", g: 150, kcal: 195, p: 4, f: 0.4, c: 43 },
-//     { name: "烤鱒魚", g: 120, kcal: 230, p: 30, f: 12, c: 0 },
+//     { name: "白飯", g: 150, kcal: 195, p: 4, f: 0.4, c: 43, salt: 0, sugar: 0, fiber: 0.6 },
+//     { name: "烤鱒魚", g: 120, kcal: 230, p: 30, f: 12, c: 0, salt: 0.8, sugar: 0 },
 //   ],
 //   note: "",               // 可以不寫
 // },
 //
 // p 蛋白質、f 脂肪、c 碳水（克），可以不寫。
+// salt 鹽、sugar 添加糖（不算天然糖，也不算 D-阿洛酮糖等代糖）、fiber 纖維（克）。
+// 確定沒有就寫 0；查不到就不寫那一項，不要當 0。
 // 規劃好的餐吃完後，直接改那一筆：status 改成 "ate"，份量照實際調整。不要另外新增一筆。
 // 順序不用理，頁面會按日期排。
 window.MEALS = [
@@ -90,5 +92,6 @@ window.MEALS = [
 ];
 
 // 每日目標：kcal 熱量、p 蛋白質、f 脂肪、c 碳水（克）；weight 目標體重（公斤）、weightBy 目標日期。
+// salt 鹽目標、saltCap 鹽的天花板；sugar 添加糖目標、sugarCap 添加糖上限；fiber 纖維至少要吃到的量（克）。
 // 不想要哪一項就刪掉那一項，全部刪掉就不顯示目標和剩餘。
-window.GOALS = { kcal: 1600, p: 105, f: 55, c: 185, weight: 80 };
+window.GOALS = { kcal: 1600, p: 105, f: 55, c: 185, weight: 80, salt: 5, saltCap: 7, sugar: 25, sugarCap: 50, fiber: 25 };

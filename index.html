@@ -840,6 +840,7 @@
     };
     const MEAL_ORDER = ["早餐", "早午餐", "午餐", "下午茶", "晚餐", "宵夜"];
     const MACROS = [["c", "碳水"], ["p", "蛋白質"], ["f", "脂肪"]];
+    const EXTRAS = [["salt", "鹽"], ["sugar", "糖"], ["fiber", "纖維"]];
     const SVGNS = "http://www.w3.org/2000/svg";
 
     function svg(tag, attrs = {}, text) {
@@ -877,11 +878,32 @@
       const down = [90, -150, -30].map(at);
       [up, down].forEach(pts => s.append(svg("polygon", { points: pts.map(p => p.join(",")).join(" "), class: "tri" })));
 
-      [["全穀", "25%"], ["蔬果", "50%"], ["肉類", "25%"]].forEach(([name, pct], i) => {
+      // 正三角：鹽、添加糖、纖維。鹽和糖是上限（超過變色，到天花板整個變橘），纖維是下限（達到就算達標）
+      EXTRAS.forEach(([k, name], i) => {
         const [x, y] = up[i];
-        s.append(svg("circle", { cx: x, cy: y, r: 40, class: "hint" }),
-          svg("text", { x, y: y - 5, class: "label" }, name),
-          svg("text", { x, y: y + 15, class: "pct" }, pct));
+        // 沒查到的食材留空，不當 0；有食材沒數字時，數字後面加「+」表示至少
+        const known = shown.filter(it => it[k] != null && it[k] !== "");
+        const has = known.length > 0;
+        const v = Number(amount(known, k).toFixed(1));
+        const shownV = has ? v + (known.length < shown.length ? "+" : "") : "—";
+        const goal = goals[k];
+        s.append(svg("circle", { cx: x, cy: y, r: 40, class: "macro" + (goal ? " track" : "") }));
+        if (!goal) {
+          s.append(svg("text", { x, y: y - 5, class: "label on" }, name),
+            svg("text", { x, y: y + 15, class: "value" }, has ? shownV + "g" : "—"));
+          return;
+        }
+        const cap = goals[k + "Cap"];
+        let level = "";
+        if (has && k === "fiber") level = v >= goal ? "done" : "";
+        else if (has && cap && (k === "salt" ? v >= cap : v > cap)) level = "hot";
+        else if (has && v > goal) level = "warn";
+        if (has) s.append(ring(x, y, 40, k === "fiber" ? Math.min(v, goal) : v, goal, level === "hot"));
+        const hot = level === "hot" ? " hot" : "";
+        const sub = k === "fiber" ? (level === "done" ? "達標" : "/ " + goal + "g") : "/ " + goal + (cap ? " · " + cap : "") + "g";
+        s.append(svg("text", { x, y: y - 12, class: "label on" + hot }, name),
+          svg("text", { x, y: y + 9, class: "value" + hot + (level === "warn" ? " over" : "") }, shownV),
+          svg("text", { x, y: y + 25, class: "goal" + hot }, sub));
       });
       MACROS.forEach(([k, name], i) => {
         const [x, y] = down[i];
@@ -941,7 +963,8 @@
       head.append(el("strong", "", meal.meal || "一餐"), el("span", "tag", plan ? "規劃" : "已吃"),
         el("span", "meal-kcal", Math.round(amount(items, "kcal")) + " kcal"));
       box.append(head);
-      const macros = MACROS.filter(([k]) => hasKey(items, k)).map(([k, name]) => name + " " + Math.round(amount(items, k)) + "g");
+      const macros = MACROS.filter(([k]) => hasKey(items, k)).map(([k, name]) => name + " " + Math.round(amount(items, k)) + "g")
+        .concat([["salt", "鹽"], ["sugar", "添加糖"], ["fiber", "纖維"]].filter(([k]) => hasKey(items, k)).map(([k, name]) => name + " " + Number(amount(items, k).toFixed(1)) + "g"));
       if (macros.length) box.append(el("p", "dim", macros.join("　")));
       const list = el("ul");
       items.forEach(i => list.append(el("li", "", [i.name, i.g != null ? i.g + "g" : "", i.kcal != null ? Math.round(i.kcal) + " kcal" : ""].filter(Boolean).join(" · "))));
