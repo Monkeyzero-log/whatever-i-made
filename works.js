@@ -12,4 +12,9 @@ window.WORKS = [
     img: "插圖 20261202 2 (2).webp",
     note: "想著是否可以用井字弄出GORILLA的LOGO，完美的失敗了，但嘗試改成可愛的GORILLA ONE形象",
   },
+  {
+    date: "2026-12-07",
+    img: "2026-12-07-face.webp",
+    note: "一如往常只懂畫臉  因為一直沒畫，還是快點畫一張交貨",
+  },
 ];
