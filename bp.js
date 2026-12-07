@@ -3,4 +3,7 @@
 // sys 上壓（收縮壓）、dia 下壓（舒張壓）、pulse 心率；time 和 pulse 可以不寫。
 // 順序不用理，頁面會按日期排。
 window.BP = [
+  { date: "2026-12-06", time: "晚", sys: 128, dia: 89, pulse: 85 },
+  { date: "2026-12-06", time: "晚", sys: 131, dia: 90, pulse: 87 },
+  { date: "2026-12-07", time: "早", sys: 129, dia: 96, pulse: 77 },
 ];
