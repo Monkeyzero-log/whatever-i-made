@@ -110,6 +110,18 @@
     .mini.go i.w { border: 1.5px solid currentColor; }
     nav .mini.go i.b { color: var(--fg); }
     nav a:hover .mini.go i, nav a:focus-visible .mini.go i, nav a[aria-current] .mini.go i { color: var(--accent); }
+    /* 錄音：圖示是一顆空心棋，中間一點；每天有錄音的是一顆棋，角落一點 */
+    .mini.rec { grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: none; }
+    .mini.rec i {
+      width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor;
+      background: radial-gradient(circle, var(--accent) 0 28%, transparent 30%);
+    }
+    .recday .stone { font-size: 12px; font-variant-numeric: tabular-nums; }
+    .recs { margin-bottom: 28px; }
+    .recs-link { font-size: .85rem; color: var(--dim); text-decoration: none; }
+    .recs-link:hover, .recs-link:focus-visible { color: var(--accent); }
+    dialog .rec-line { margin-bottom: 0; }
+    dialog .rec-line + .dim { margin-top: 0; }
     dialog audio { display: block; margin: 10px auto; }
     .voices { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; max-width: 1040px; }
     .voices p { white-space: pre-line; }
@@ -554,7 +566,7 @@
       if (key === "ideas" || ideaKeys.has(key)) return "picture";
       if (key === "all" || /^s\d/.test(key)) return "study";
       if (key === "courses" || /^c\d/.test(key)) return "learn";
-      if (key === "en" || key === "evs") return "say";
+      if (key === "en" || key === "evs" || key === "rec") return "say";
       if (key === "eat") return "eat";
       return "made";
     }
@@ -752,6 +764,7 @@
       a.append(icon, "英文");
       const group = el("div", "group");
       group.append(a);
+      langGroup = group;
       $("#side").append(el("h2", "", "語言"), group);
 
       // 第一段錄音和最新一段並排，聽發音的進步
@@ -765,6 +778,95 @@
       });
       addView("evs", "", el("h2", "", "第一次與現在"), voices);
       sideLink("evs", "第一次與現在");
+    }
+
+    // 錄音：SpeakLog 的錄音放在另一個倉庫 speaklog-audio，清單是那邊的 recordings.json
+    const AUDIO_SITE = "https://monkeyzero-log.github.io/speaklog-audio/";
+    let langGroup;
+    const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+    const recTitle = r => `${r.typeLabel} ${String(r.seq).padStart(2, "0")}`;
+    const recWhere = r => [r.book.name, r.chapter.name].join(" ");
+
+    function openRecDay(date, recs) {
+      const content = $("#viewer .content");
+      content.replaceChildren(el("p", "", dots(date)));
+      recs.forEach(r => {
+        content.append(el("p", "rec-line", `${r.time}　${recTitle(r)}　${recWhere(r)}　${clock(r.durationSec || 0)}`));
+        if (r.note) content.append(el("p", "dim", r.note));
+        const a = el("audio");
+        a.controls = true;
+        a.preload = "none";
+        a.src = AUDIO_SITE + r.path.split("/").map(encodeURIComponent).join("/");
+        content.append(a);
+      });
+      const p = el("p");
+      const link = el("a", "", "到錄音頁 →");
+      link.href = AUDIO_SITE + "#" + date;
+      link.target = "_blank";
+      link.rel = "noopener";
+      p.append(link);
+      content.append(p);
+      $("#viewer").showModal();
+      $("#viewer").scrollTop = 0;
+    }
+
+    function recDay(date, recs) {
+      const b = el("button", "session black recday");
+      b.append(el("span", "stone rec", String(Number(date.slice(8)))));
+      b.append(el("span", "tip", [dots(date), ...recs.map(r => `${r.time} ${recTitle(r)}　${recWhere(r)}`)].join("\n")));
+      b.setAttribute("aria-label", "錄音 " + date);
+      b.onclick = () => openRecDay(date, recs);
+      b.onmouseenter = b.onfocus = () => {
+        const line = b.parentElement.getBoundingClientRect();
+        b.classList.toggle("flip", b.getBoundingClientRect().left - line.left > line.width - 280);
+      };
+      return b;
+    }
+
+    function renderRecordings() {
+      // 左列：語言下面多一個錄音
+      const a = el("a");
+      a.href = "#rec";
+      const icon = el("div", "mini rec");
+      icon.setAttribute("aria-hidden", "true");
+      icon.append(el("i"));
+      a.append(icon, "錄音");
+      (langGroup || $("#side")).append(a);
+
+      const title = el("h2", "", "錄音");
+      const body = el("div", "recs dim", "讀取中…");
+      const more = el("a", "recs-link", "全部錄音 →");
+      more.href = AUDIO_SITE;
+      more.target = "_blank";
+      more.rel = "noopener";
+      addView("rec", "", title, body, more);
+
+      fetch(AUDIO_SITE + "recordings.json", { cache: "no-cache" })
+        .then(r => r.json())
+        .then(data => {
+          const recs = [...(data.recordings || [])].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+          body.className = "recs";
+          body.replaceChildren();
+          if (!recs.length) {
+            body.append(el("div", "stones"));
+            return;
+          }
+          title.append(el("span", "", `共 ${recs.length} 段　·　最近更新 ${dots(recs.at(-1).date)}`));
+          // 每天一顆棋，每個月一段棋盤線
+          const days = new Map();
+          recs.forEach(r => {
+            if (!days.has(r.date)) days.set(r.date, []);
+            days.get(r.date).push(r);
+          });
+          const months = new Map();
+          days.forEach((list, date) => {
+            const m = date.slice(0, 7);
+            if (!months.has(m)) months.set(m, el("div", "stones"));
+            months.get(m).append(recDay(date, list));
+          });
+          months.forEach((line, m) => body.append(el("h3", "dim", `${m.slice(0, 4)} 年 ${Number(m.slice(5))} 月`), line));
+        })
+        .catch(() => { body.textContent = "錄音讀不到。"; });
     }
 
     // 課程目錄是棋盤，點進一課才是井字
@@ -1227,6 +1329,7 @@
       renderIndex(rounds, studies);
       renderCourses(courses);
       renderEnglish([...(window.ENGLISH || [])].sort((a, b) => a.date.localeCompare(b.date)));
+      renderRecordings();
       const byDate = (a, b) => a.date.localeCompare(b.date);
       renderEat([...(window.MEALS || [])].sort(byDate), [...(window.WEIGHT || [])].sort(byDate), window.GOALS || {}, [...(window.REVIEW || [])].sort(byDate), [...(window.BP || [])].sort(byDate), [...(window.EXERCISE || [])].sort(byDate));
       if (hasCompare) sideLink("vs", "最初與現在");

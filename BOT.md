@@ -10,6 +10,7 @@
 - 網站：<https://monkeyzero-log.github.io/whatever-i-made/>
 - Repo：`Monkeyzero-log/whatever-i-made`，分支 `main`，GitHub Pages 從 `main` 的根目錄發布
 - 版面和程式（`index.html`）由電腦那邊的 Claude 負責
+- 「語言 → 錄音」讀的是另一個倉庫 `Monkeyzero-log/speaklog-audio` 的 `recordings.json`（SpeakLog 的練習錄音）。那些錄音和清單在那個倉庫更新，**不要放進這個 repo 的 `audio/`**，也不用改這裡任何檔案
 
 ## 分工
 
