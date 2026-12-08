@@ -123,6 +123,13 @@
     dialog .rec-line { margin-bottom: 0; }
     dialog .rec-line + .dim { margin-top: 0; }
     dialog audio { display: block; margin: 10px auto; }
+    dialog .ts { max-width: 36em; margin: 0 auto 26px; text-align: left; font-size: .9rem; }
+    dialog .ts p { margin: 0; text-align: left; }
+    dialog .ts .sum { margin-bottom: 4px; }
+    dialog .ts summary { cursor: pointer; color: var(--dim); font-size: .85rem; width: fit-content; }
+    dialog .ts summary:hover, dialog .ts summary:focus-visible { color: var(--accent); outline: none; }
+    dialog .ts details[open] > summary { margin-bottom: 4px; }
+    dialog .ts .body { color: #ccc; border-left: 2px solid var(--ghost); padding-left: 12px; }
     .voices { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; max-width: 1040px; }
     .voices p { white-space: pre-line; }
     .cell time { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
@@ -785,19 +792,43 @@
     let langGroup;
     const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
     const recTitle = r => `${r.typeLabel} ${String(r.seq).padStart(2, "0")}`;
-    const recWhere = r => [r.book.name, r.chapter.name].join(" ");
+    // 系列可有可無；舊資料沒有 series
+    const recWhere = r => [r.series && r.series.name, r.book.name, r.chapter.name].filter(Boolean).join(" › ");
+
+    // 文字稿：第一行「總結：」一直顯示；其餘太長就收起來
+    function recTranscript(text) {
+      const t = (text || "").trim();
+      if (!t) return null;
+      const box = el("div", "ts");
+      let rest = t;
+      if (t.startsWith("總結：") || t.startsWith("總結:")) {
+        const nl = t.indexOf("\n");
+        box.append(el("p", "sum", nl < 0 ? t : t.slice(0, nl)));
+        rest = nl < 0 ? "" : t.slice(nl + 1).trim();
+      }
+      if (!rest) return box;
+      if (rest.length <= 140 && rest.split("\n").length <= 3) {
+        box.append(el("p", "body", rest));
+      } else {
+        const d = el("details");
+        d.append(el("summary", "", `文字稿　${rest.replace(/\s/g, "").length} 字`), el("p", "body", rest));
+        box.append(d);
+      }
+      return box;
+    }
 
     function openRecDay(date, recs) {
       const content = $("#viewer .content");
       content.replaceChildren(el("p", "", dots(date)));
       recs.forEach(r => {
         content.append(el("p", "rec-line", `${r.time}　${recTitle(r)}　${recWhere(r)}　${clock(r.durationSec || 0)}`));
-        if (r.note) content.append(el("p", "dim", r.note));
         const a = el("audio");
         a.controls = true;
         a.preload = "none";
         a.src = AUDIO_SITE + r.path.split("/").map(encodeURIComponent).join("/");
         content.append(a);
+        const ts = recTranscript(r.transcript);
+        if (ts) content.append(ts);
       });
       const p = el("p");
       const link = el("a", "", "到錄音頁 →");
