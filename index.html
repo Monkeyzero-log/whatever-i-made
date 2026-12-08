@@ -41,7 +41,6 @@
     #index, .group { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 14px 22px; }
     nav h2 { margin: 0 0 12px; font-size: .9rem; font-weight: 400; color: var(--dim); }
     nav h2 + .group { margin-bottom: 28px; }
-    #side > .group:first-child { margin-bottom: 28px; flex-direction: column; }
     nav a, .soon { color: var(--dim); text-decoration: none; text-align: center; font-size: .8rem; line-height: 1.35; }
     nav a:hover, nav a:focus-visible, nav a[aria-current] { color: var(--accent); }
     nav h2 a { font-size: inherit; }
@@ -173,13 +172,13 @@
       position: absolute; z-index: 1; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; pointer-events: none;
       background: linear-gradient(var(--dim), var(--dim)) center / 100% 1px no-repeat, linear-gradient(var(--dim), var(--dim)) center / 1px 100% no-repeat;
     }
-    .mini.frame { width: 54px; height: 36px; gap: 0; border: 2px solid var(--line); background: var(--bg); }
+    /* 和其他圖示一樣佔 43px 高，下面的字才對齊 */
+    .mini.frame { width: 48px; height: 32px; margin: 5.5px auto 9.5px; gap: 0; border: 2px solid var(--line); background: var(--bg); }
     .mini.frame i { padding: 0; background: none; border: 0 solid var(--ghost); }
     .mini.frame i:not(:nth-child(3n)) { border-right-width: 1px; }
     .mini.frame i:nth-child(-n+6) { border-bottom-width: 1px; }
     nav a:hover .mini.frame, nav a:focus-visible .mini.frame, nav a[aria-current] .mini.frame { border-color: var(--accent); }
-    .group a:has(.frame) { width: 64px; }
-    .mini.ultimate { width: 54px; height: 54px; gap: 2px; background: var(--line); }
+    .mini.ultimate { width: 43px; height: 43px; gap: 2px; background: var(--line); }
     .mini.ultimate i {
       padding: 0;
       background: linear-gradient(to right, transparent calc(33.3% - .5px), var(--ghost) calc(33.3% - .5px) calc(33.3% + .5px), transparent calc(33.3% + .5px) calc(66.7% - .5px), var(--ghost) calc(66.7% - .5px) calc(66.7% + .5px), transparent calc(66.7% + .5px)), linear-gradient(transparent calc(33.3% - .5px), var(--ghost) calc(33.3% - .5px) calc(33.3% + .5px), transparent calc(33.3% + .5px) calc(66.7% - .5px), var(--ghost) calc(66.7% - .5px) calc(66.7% + .5px), transparent calc(66.7% + .5px)), var(--bg);
@@ -345,7 +344,9 @@
       #side { border-bottom: 2px solid var(--frame); }
       header, #index, #side, #page { padding: 18px 16px; }
       nav h2 + .group { margin-bottom: 14px; }
-      #side > .group:first-child { margin-bottom: 14px; flex-direction: row; }
+      /* 飲食在手機上內容排前、目錄排後，吃完拍照後打開就能確認 */
+      body.page-first #page { order: 1; border-bottom: 2px solid var(--frame); }
+      body.page-first #index, body.page-first #side { order: 2; }
       .logo { display: none; }
       .logo-row { margin-top: 6px; }
       .pointer::after { content: " ↓"; }
@@ -547,7 +548,7 @@
         link.append(icon, name);
         top.append(link);
       });
-      $("#side").append(top);
+      $("#side").append(el("h2", "", "繪畫"), top);
     }
 
     function sideLink(key, text) {
@@ -587,6 +588,7 @@
       $("#motto").textContent = motto;
       $(".pointer").href = "#" + home;
       views.forEach(v => { v.hidden = v.dataset.view !== current; });
+      document.body.classList.toggle("page-first", current === "eat");
       document.querySelectorAll("nav a").forEach(a => {
         if (a.hash === "#" + current) a.setAttribute("aria-current", "true");
         else a.removeAttribute("aria-current");
