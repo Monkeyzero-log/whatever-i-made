@@ -311,6 +311,20 @@
     .day.moved b { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #7cb7e8; }
     .chart text.goal { stroke: none; fill: var(--accent); }
     .weighed { margin: 0 0 14px; text-align: center; color: var(--dim); }
+    /* 體重尺：起點 → 現在（棋子）→ 目標 */
+    .ruler { max-width: 420px; margin: 6px auto 16px; }
+    .ruler svg { display: block; width: 100%; overflow: visible; }
+    .ruler line { stroke: var(--line); stroke-width: 2; }
+    .ruler .walked { stroke: #7cb7e8; stroke-width: 3; }
+    .ruler .tick { stroke: var(--ghost); stroke-width: 1; }
+    .ruler text { fill: var(--dim); font-size: 12px; text-anchor: middle; }
+    .ruler text.now { fill: var(--fg); font-size: 13px; }
+    .ruler text.since { font-size: 11px; }
+    .ruler .from { fill: var(--bg); stroke: var(--line); stroke-width: 2; }
+    .ruler .to { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 3; }
+    .ruler .piece { fill: var(--fg); }
+    .ruler-note { margin: -4px 0 14px; text-align: center; font-size: .85rem; color: var(--dim); white-space: nowrap; }
+    .ruler-note .lost { color: #7cb7e8; }
     .meals { display: grid; gap: 10px; margin-top: 14px; }
     .meal { padding: 10px 14px; border: 1px solid var(--frame); }
     .meal.plan { border-style: dashed; color: var(--dim); }
@@ -1179,6 +1193,52 @@
       return s;
     }
 
+    // 體重尺：起點是最早的一筆，現在是選的那天（沒量用之前最近一次），終點是目標
+    // 1 kg ≈ 7,700 kcal，只是大約
+    function weightRuler(weights, goal, date) {
+      if (!weights.length || !goal) return [];
+      const start = weights[0];
+      const now = weights.filter(w => w.date <= date).pop();
+      const span = start.kg - goal;
+      if (!now || span <= 0) return [];
+      const kg1 = v => Math.round(v * 10) / 10;
+      const lost = kg1(start.kg - now.kg);
+      const left = Math.max(0, kg1(now.kg - goal));
+      const kcal = "約 " + (Math.round((start.kg - now.kg) * 7700 / 100) * 100).toLocaleString("en") + " kcal";
+      // 棋子：到了目標就停在目標；重了最多往左超出一點點
+      const W = 420, x0 = 30, x1 = W - 30;
+      const pos = Math.max(-0.08, Math.min(1, (start.kg - now.kg) / span));
+      const xn = x0 + (x1 - x0) * pos;
+      let ticks = "";
+      for (let k = Math.ceil(goal); k < start.kg; k++) {
+        if (k === goal) continue;
+        const x = x0 + (x1 - x0) * ((start.kg - k) / span);
+        ticks += `<line class="tick" x1="${x}" x2="${x}" y1="20" y2="32"/>`;
+      }
+      const short = start.date.slice(5).split("-").map(Number).join(".");
+      const box = el("div", "ruler");
+      box.innerHTML = `<svg viewBox="0 0 ${W} 62" role="img" aria-label="體重：起點 ${start.kg} kg，現在 ${now.kg} kg，目標 ${goal} kg">
+        <line x1="${x0}" x2="${x1}" y1="26" y2="26"/>${ticks}
+        ${pos > 0 ? `<line class="walked" x1="${x0}" x2="${xn}" y1="26" y2="26"/>` : ""}
+        <circle class="from" cx="${x0}" cy="26" r="6"/>
+        <circle class="to" cx="${x1}" cy="26" r="7"/>
+        <circle class="piece" cx="${xn}" cy="26" r="7"/>
+        <text class="since" x="${x0}" y="12">${short}</text>
+        <text x="${x0}" y="54">起點 ${start.kg}</text>
+        <text x="${x1}" y="54">目標 ${goal}</text>
+        ${xn - x0 > 40 && x1 - xn > 40 ? `<text class="now" x="${xn}" y="54">${now.kg}</text>` : ""}
+      </svg>`;
+      const note = el("p", "ruler-note");
+      if (lost > 0) {
+        note.append(el("span", "lost", "已減 " + lost + " kg，" + kcal), left > 0 ? "　還差 " + left + " kg" : "　到了目標");
+      } else if (lost < 0) {
+        note.textContent = "比起點重了 " + (-lost) + " kg　還差 " + left + " kg";
+      } else {
+        note.textContent = "從這裡開始　還差 " + left + " kg";
+      }
+      return [box, note];
+    }
+
     function renderEat(meals, weights, goals, reviews, pressures, workouts) {
       const today = isoDay(new Date());
       let selected = today;
@@ -1247,6 +1307,7 @@
           const target = goals.weight ? "　目標 " + goals.weight + " kg" + (goals.weightBy ? "（" + dots(goals.weightBy) + "）" : "") : "";
           focus.append(el("p", "weighed", "體重 " + weightOn.get(selected) + " kg" + target));
         }
+        focus.append(...weightRuler(weights, goals.weight, selected));
         if (bpOn.has(selected)) {
           const line = el("p", "weighed");
           line.append("血壓 ");
