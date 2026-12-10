@@ -24,19 +24,22 @@
     #index { padding: 28px 28px 20px; }
     #side { padding: 24px 16px; }
     #page { padding: 28px; }
-    h1 { margin: 0; font-size: 1.45rem; line-height: 1.3; white-space: nowrap; }
+    h1 { margin: 0; font-size: 1.45rem; line-height: 1.3; white-space: nowrap; display: flex; align-items: center; gap: 10px; }
     /* Verdana 和等寬字的 I 有上下兩橫 */
     .slant { display: inline-block; font-family: Verdana, Tahoma, monospace; transform: skewX(-14deg); }
     header p { margin: 4px 0; font-size: .85rem; }
-    .logo-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
-    .logo { width: 130px; }
-    /* 指向右邊上列的作品目錄 */
-    .pointer { color: var(--dim); font-size: .8rem; text-decoration: none; white-space: nowrap; }
-    .pointer::after { content: " →"; }
-    .pointer:hover, .pointer:focus-visible { color: var(--accent); }
-    .logo .cell svg { stroke: var(--fg); }
-    .logo .cell:not(:nth-child(3n)) { border-right-width: 2px; }
-    .logo .cell:nth-child(-n+6) { border-bottom-width: 2px; }
+    /* 標題前的小井字：只是記號，線細、顏色淡 */
+    .logo { width: 30px; flex: none; font-size: 6px; line-height: 1; color: var(--dim); }
+    .logo .cell { padding: 0; border-color: var(--dim); }
+    .logo .cell svg { width: 70%; stroke: var(--dim); stroke-width: 9; }
+    .logo .cell:not(:nth-child(3n)) { border-right-width: 1px; }
+    .logo .cell:nth-child(-n+6) { border-bottom-width: 1px; }
+    /* 左上的目錄：繪畫和課程並排，排不下就換行 */
+    #corner { display: flex; flex-wrap: wrap; gap: 14px 18px; margin-top: 22px; }
+    #corner .group { gap: 14px 12px; }
+    #corner h2 { margin-bottom: 10px; }
+    #corner h2 + .group { margin-bottom: 0; }
+    #index > a.text { align-self: center; }
     .dim { color: var(--dim); }
     #index, .group { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 14px 22px; }
     nav h2 { margin: 0 0 12px; font-size: .9rem; font-weight: 400; color: var(--dim); }
@@ -374,9 +377,6 @@
       /* 飲食在手機上內容排前、目錄排後，吃完拍照後打開就能確認 */
       body.page-first #page { order: 1; border-bottom: 2px solid var(--frame); }
       body.page-first #index, body.page-first #side { order: 2; }
-      .logo { display: none; }
-      .logo-row { margin-top: 6px; }
-      .pointer::after { content: " ↓"; }
       .round .pair { grid-template-columns: 1fr; max-width: 380px; }
       .compare .pair { gap: 16px; }
       .voices { grid-template-columns: 1fr; gap: 24px; }
@@ -393,16 +393,13 @@
 </head>
 <body>
   <header>
-    <h1>Whatever <span class="slant">I</span> <span id="verb">made</span></h1>
+    <h1><div class="board logo" id="logo" aria-hidden="true"></div><span>Whatever <span class="slant">I</span> <span id="verb">made</span></span></h1>
     <p id="motto">只要畫個圈都可以當我的狗屎上傳</p>
     <p class="dim" id="status"></p>
-    <div class="logo-row">
-      <div class="board logo" id="logo" aria-hidden="true"></div>
-      <a class="pointer" href="#">每天畫的</a>
-    </div>
+    <nav id="corner" aria-label="繪畫和課程"></nav>
   </header>
   <nav id="index" aria-label="作品目錄"></nav>
-  <nav id="side" aria-label="研究、課程、語言、生活和其他"></nav>
+  <nav id="side" aria-label="語言和生活"></nav>
   <main id="page"></main>
   <dialog id="viewer">
     <div class="content"></div>
@@ -557,7 +554,7 @@
 
     const nine = f => Array.from({ length: 9 }, (_, i) => f(i));
 
-    // 上列：作品；左列：想畫、研究，之後接課程和英文
+    // 上列：作品；左上：想畫、研究，之後接課程
     function renderIndex(rounds, studies) {
       rounds.forEach((list, n) => {
         $("#index").append(miniLink("r" + number(n), number(n), nine(i => i < list.length ? "lit" : ""), range(list)));
@@ -575,7 +572,9 @@
         link.append(icon, name);
         top.append(link);
       });
-      $("#side").append(el("h2", "", "繪畫"), top);
+      const section = el("section");
+      section.append(el("h2", "", "繪畫"), top);
+      $("#corner").append(section);
     }
 
     function sideLink(key, text) {
@@ -584,6 +583,13 @@
       a.href = "#" + key;
       h.append(a);
       $("#side").append(h);
+    }
+
+    // 上列最後的文字連結（最初與現在）
+    function indexText(key, text) {
+      const a = el("a", "text", text);
+      a.href = "#" + key;
+      $("#index").append(a);
     }
 
     // 每個目錄有自己的標題和標語
@@ -613,7 +619,6 @@
       const [verb, motto] = MOTTOS[sectionOf(current)];
       $("#verb").textContent = verb;
       $("#motto").textContent = motto;
-      $(".pointer").href = "#" + home;
       views.forEach(v => { v.hidden = v.dataset.view !== current; });
       document.body.classList.toggle("page-first", current === "eat");
       document.querySelectorAll("nav a").forEach(a => {
@@ -1012,7 +1017,9 @@
       a.append(board, "Krenz");
       const group = el("div", "group");
       group.append(a);
-      $("#side").append(el("h2", "", "課程"), group);
+      const section = el("section");
+      section.append(el("h2", "", "課程"), group);
+      $("#corner").append(section);
     }
 
     // 飲食：只專注選的那天（預設今天）。倒三角是三大營養素，正三角只是餐盤比例的提醒
@@ -1470,7 +1477,7 @@
       renderRecordings();
       const byDate = (a, b) => a.date.localeCompare(b.date);
       renderEat([...(window.MEALS || [])].sort(byDate), [...(window.WEIGHT || [])].sort(byDate), window.GOALS || {}, [...(window.REVIEW || [])].sort(byDate), [...(window.BP || [])].sort(byDate), [...(window.EXERCISE || [])].sort(byDate));
-      if (hasCompare) sideLink("vs", "最初與現在");
+      if (hasCompare) indexText("vs", "最初與現在");
       // 打開時是最新一局有畫的
       const home = "r" + number(Math.max(0, Math.ceil(works.length / 9) - 1));
       showView(home);
