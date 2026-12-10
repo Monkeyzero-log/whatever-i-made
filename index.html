@@ -325,6 +325,20 @@
     .ruler .piece { fill: var(--fg); }
     .ruler-note { margin: -4px 0 14px; text-align: center; font-size: .85rem; color: var(--dim); white-space: nowrap; }
     .ruler-note .lost { color: #7cb7e8; }
+    /* 血壓刻度：早晚各一條，小圈每一次、大棋平均，藍區是目標內 */
+    .bp-scale { max-width: 420px; margin: 6px auto 8px; }
+    .bp-scale svg { display: block; width: 100%; overflow: visible; }
+    .bp-scale text { fill: var(--dim); font-size: 11px; text-anchor: middle; }
+    .bp-scale text.name { text-anchor: start; fill: var(--fg); font-size: 12px; }
+    .bp-scale .axis { stroke: var(--line); stroke-width: 1.5; }
+    .bp-scale .tick { stroke: var(--ghost); }
+    .bp-scale .zone { fill: #7cb7e8; opacity: .12; }
+    .bp-scale .goal { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 3; }
+    .bp-scale .dot { fill: none; stroke: var(--line); stroke-width: 1.5; }
+    .bp-scale .dot.ok { stroke: #7cb7e8; }
+    .bp-scale .stone { fill: var(--fg); }
+    .bp-scale .stone.ok { fill: #7cb7e8; }
+    .bp-note { margin: 0 0 14px; text-align: center; font-size: .85rem; color: var(--dim); }
     .meals { display: grid; gap: 10px; margin-top: 14px; }
     .meal { padding: 10px 14px; border: 1px solid var(--frame); }
     .meal.plan { border-style: dashed; color: var(--dim); }
@@ -1239,6 +1253,52 @@
       return [box, note];
     }
 
+    // 血壓刻度：最近 7 天（選的那天和前 6 天），早晚分開；time 只認「早」「晚」
+    function bpScale(pressures, goals, date) {
+      const from = addDays(date, -6);
+      const recent = pressures.filter(b => b.date >= from && b.date <= date);
+      const am = recent.filter(b => b.time === "早"), pm = recent.filter(b => b.time === "晚");
+      if (!am.length && !pm.length) return [];
+      const avg = (list, k) => Math.round(list.reduce((s, b) => s + b[k], 0) / list.length);
+      const W = 420, x0 = 50, x1 = W - 20;
+      // 一條刻度；noNums：同一組上面那條不寫數字
+      const scale = (name, k, list, lo, hi, y, when, noNums) => {
+        let s = `<text class="name" x="0" y="${y + 4}">${name}</text>`;
+        if (!list.length) return s + `<text x="${(x0 + x1) / 2}" y="${y + 4}">最近 7 天沒有${when}的記錄</text>`;
+        const X = v => x0 + (x1 - x0) * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo);
+        const g = goals[k === "sys" ? "bpSys" : "bpDia"], a = avg(list, k);
+        const ok = v => g && v <= g;
+        if (g) s += `<rect class="zone" x="${x0}" y="${y - 10}" width="${X(g) - x0}" height="20"/>`;
+        s += `<line class="axis" x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>`;
+        for (let v = lo; v <= hi; v += 10) s += `<line class="tick" x1="${X(v)}" x2="${X(v)}" y1="${y - 4}" y2="${y + 4}"/>` + (noNums ? "" : `<text x="${X(v)}" y="${y + 22}">${v}</text>`);
+        if (g) s += `<line class="goal" x1="${X(g)}" x2="${X(g)}" y1="${y - 13}" y2="${y + 13}"/>`;
+        // 同一個數字的圈往上疊
+        const seen = {};
+        list.forEach(b => {
+          const n = seen[b[k]] = (seen[b[k]] || 0) + 1;
+          s += `<circle class="dot${ok(b[k]) ? " ok" : ""}" cx="${X(b[k])}" cy="${y - 1 - (n - 1) * 7}" r="3.5"/>`;
+        });
+        return s + `<circle class="stone${ok(a) ? " ok" : ""}" cx="${X(a)}" cy="${y}" r="6.5"/>`;
+      };
+      const box = el("div", "bp-scale");
+      box.innerHTML = `<svg viewBox="0 0 ${W} 190" role="img" aria-label="血壓刻度：最近 7 天早晚每一次和平均">
+        ${scale("上壓 早", "sys", am, 110, 150, 16, "早上", true)}${scale("　　 晚", "sys", pm, 110, 150, 52, "晚上")}
+        ${scale("下壓 早", "dia", am, 70, 110, 118, "早上", true)}${scale("　　 晚", "dia", pm, 70, 110, 154, "晚上")}
+      </svg>`;
+      const note = el("p", "bp-note");
+      note.append("小圈是最近 7 天每一次，大棋是平均");
+      const gap = (v, g, label) => !g ? [] : v <= g ? [el("span", "bp-ok", label + "已在目標內")] : [label + "還差 " + (v - g)];
+      [[am, "早上"], [pm, "晚上"]].forEach(([part, label]) => {
+        note.append(el("br"));
+        if (!part.length) return note.append(label + "：最近 7 天沒量");
+        const s = avg(part, "sys"), d = avg(part, "dia");
+        const gs = gap(s, goals.bpSys, "上壓"), gd = gap(d, goals.bpDia, "下壓");
+        note.append(label + " " + s + "/" + d + "（" + part.length + " 次）");
+        if (gs.length || gd.length) note.append("　", ...gs, ...(gs.length && gd.length ? ["，"] : []), ...gd);
+      });
+      return [box, note];
+    }
+
     function renderEat(meals, weights, goals, reviews, pressures, workouts) {
       const today = isoDay(new Date());
       let selected = today;
@@ -1319,6 +1379,7 @@
           if (goals.bpSys) line.append(el("span", "dim", "　目標降到 " + goals.bpSys + "/" + goals.bpDia));
           focus.append(line);
         }
+        focus.append(...bpScale(pressures, goals, selected));
         if (moveOn.has(selected)) focus.append(el("p", "weighed moved", "運動 " + moveOn.get(selected).map(moveText).join("、")));
         const cards = el("div", "meals");
         list.forEach(m => cards.append(mealCard(m)));
