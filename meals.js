@@ -250,12 +250,22 @@ window.MEALS = [
   {
     date: "2026-12-10",
     meal: "點心",
+    status: "ate",
+    items: [
+      { name: "芒果酸奶冰（1 盒）", kcal: 90, p: 4.0, f: 4.1, c: 10.1, sugar: 0 },
+      { name: "白芭樂", g: 100, kcal: 40, p: 0.7, f: 0.1, c: 10.2, sugar: 0, fiber: 3.5 },
+    ],
+    note: "實吃。芭樂 100 g，酸奶冰 1 盒。",
+  },
+  {
+    date: "2026-12-10",
+    meal: "點心",
     status: "plan",
     items: [
-      { name: "芒果酸奶冰（3 盒）", kcal: 270, p: 12.1, f: 12.2, c: 30.2, sugar: 0 },
-      { name: "白芭樂", g: 282, kcal: 113, p: 1.9, f: 0.3, c: 28.8, sugar: 0, fiber: 9.9 },
+      { name: "芒果酸奶冰（2 盒）", kcal: 180, p: 8.1, f: 8.1, c: 20.1, sugar: 0 },
+      { name: "白芭樂", g: 182, kcal: 73, p: 1.2, f: 0.2, c: 18.6, sugar: 0, fiber: 6.4 },
     ],
-    note: "計劃。酸奶冰三盒。芭樂剩 282 g。",
+    note: "計劃。酸奶冰剩 2 盒，芭樂剩 182 g。",
   },
 ];
 
