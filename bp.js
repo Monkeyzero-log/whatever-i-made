@@ -11,4 +11,5 @@ window.BP = [
   { date: "2026-12-08", time: "晚", sys: 125, dia: 88, pulse: 84 },
   { date: "2026-12-09", time: "早", sys: 129, dia: 96 },
   { date: "2026-12-10", time: "早", sys: 123, dia: 91 },
+  { date: "2026-12-10", time: "晚", sys: 128, dia: 86 },
 ];
