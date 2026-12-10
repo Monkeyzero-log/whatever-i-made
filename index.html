@@ -353,8 +353,7 @@
     .review ul { margin: 0; padding: 0; list-style: none; }
     .review li { display: grid; grid-template-columns: 3.2em 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--ghost); white-space: pre-line; }
     .review time { color: var(--accent); font-variant-numeric: tabular-nums; }
-    .history-toggle { display: block; margin: 36px auto 0; padding: 4px 16px; border: 1px solid var(--line); background: none; color: var(--dim); font: inherit; cursor: pointer; }
-    .history-toggle:hover, .history-toggle:focus-visible { color: var(--accent); border-color: var(--accent); }
+    .history { margin-top: 36px; }
     .history h3 { margin-top: 24px !important; }
     .chart { display: block; width: 100%; }
     .chart .grid { stroke: var(--ghost); }
@@ -1330,7 +1329,6 @@
       const strip = el("div", "days");
       const focus = el("div", "focus");
       const history = el("div", "history");
-      history.hidden = true;
 
       function pick(date) {
         selected = anchor = date;
@@ -1385,7 +1383,7 @@
         list.forEach(m => cards.append(mealCard(m)));
         if (list.length) focus.append(cards);
 
-        // 過往：點了才展開
+        // 過往：直接展開，方便每天看走向
         const kcal = [...byDay.keys()].sort().map(date => {
           const day = byDay.get(date);
           const ate = day.filter(m => !isPlan(m));
@@ -1415,11 +1413,6 @@
           ...(marks.length ? [el("p", "dim legend", "▲ 有運動的日子")] : []));
       }
 
-      const toggle = el("button", "history-toggle", "看過往的熱量、體重和血壓");
-      toggle.onclick = () => {
-        history.hidden = !history.hidden;
-        toggle.textContent = history.hidden ? "看過往的熱量、體重和血壓" : "收起過往";
-      };
       draw();
 
       // 飲食覆盤：一直累積，最新的在上面，提醒自己
@@ -1433,7 +1426,7 @@
         notes.append(li);
       });
       if (reviews.length) review.append(notes);
-      addView("eat", "eat", el("h2", "", "飲食"), strip, focus, review, toggle, history);
+      addView("eat", "eat", el("h2", "", "飲食"), strip, focus, review, history);
 
       // 左列：小小的六角星
       const a = el("a");
