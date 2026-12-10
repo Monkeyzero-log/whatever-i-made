@@ -326,19 +326,19 @@
     .ruler-note { margin: -4px 0 14px; text-align: center; font-size: .85rem; color: var(--dim); white-space: nowrap; }
     .ruler-note .lost { color: #7cb7e8; }
     /* 血壓刻度：早晚各一條，小圈每一次、大棋平均，藍區是目標內 */
-    .bp-scale { max-width: 420px; margin: 6px auto 8px; }
+    .bp-scale { max-width: 320px; margin: 4px auto 6px; }
     .bp-scale svg { display: block; width: 100%; overflow: visible; }
-    .bp-scale text { fill: var(--dim); font-size: 11px; text-anchor: middle; }
-    .bp-scale text.name { text-anchor: start; fill: var(--fg); font-size: 12px; }
-    .bp-scale .axis { stroke: var(--line); stroke-width: 1.5; }
+    .bp-scale text { fill: var(--dim); font-size: 14px; text-anchor: middle; }
+    .bp-scale text.name { text-anchor: start; fill: var(--dim); font-size: 15px; }
+    .bp-scale .axis { stroke: var(--ghost); stroke-width: 1.5; }
     .bp-scale .tick { stroke: var(--ghost); }
-    .bp-scale .zone { fill: #7cb7e8; opacity: .12; }
-    .bp-scale .goal { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 3; }
-    .bp-scale .dot { fill: none; stroke: var(--line); stroke-width: 1.5; }
+    .bp-scale .zone { fill: #7cb7e8; opacity: .07; }
+    .bp-scale .goal { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .7; }
+    .bp-scale .dot { fill: none; stroke: var(--line); stroke-width: 1.2; opacity: .7; }
     .bp-scale .dot.ok { stroke: #7cb7e8; }
-    .bp-scale .stone { fill: var(--fg); }
+    .bp-scale .stone { fill: #bbb; }
     .bp-scale .stone.ok { fill: #7cb7e8; }
-    .bp-note { margin: 0 0 14px; text-align: center; font-size: .85rem; color: var(--dim); }
+    .bp-note { margin: 0 0 14px; text-align: center; font-size: .78rem; color: var(--dim); }
     .meals { display: grid; gap: 10px; margin-top: 14px; }
     .meal { padding: 10px 14px; border: 1px solid var(--frame); }
     .meal.plan { border-style: dashed; color: var(--dim); }
@@ -1259,7 +1259,7 @@
       const am = recent.filter(b => b.time === "早"), pm = recent.filter(b => b.time === "晚");
       if (!am.length && !pm.length) return [];
       const avg = (list, k) => Math.round(list.reduce((s, b) => s + b[k], 0) / list.length);
-      const W = 420, x0 = 50, x1 = W - 20;
+      const W = 420, x0 = 62, x1 = W - 20;
       // 一條刻度；noNums：同一組上面那條不寫數字
       const scale = (name, k, list, lo, hi, y, when, noNums) => {
         let s = `<text class="name" x="0" y="${y + 4}">${name}</text>`;
@@ -1275,9 +1275,9 @@
         const seen = {};
         list.forEach(b => {
           const n = seen[b[k]] = (seen[b[k]] || 0) + 1;
-          s += `<circle class="dot${ok(b[k]) ? " ok" : ""}" cx="${X(b[k])}" cy="${y - 1 - (n - 1) * 7}" r="3.5"/>`;
+          s += `<circle class="dot${ok(b[k]) ? " ok" : ""}" cx="${X(b[k])}" cy="${y - 1 - (n - 1) * 6}" r="3"/>`;
         });
-        return s + `<circle class="stone${ok(a) ? " ok" : ""}" cx="${X(a)}" cy="${y}" r="6.5"/>`;
+        return s + `<circle class="stone${ok(a) ? " ok" : ""}" cx="${X(a)}" cy="${y}" r="5"/>`;
       };
       const box = el("div", "bp-scale");
       box.innerHTML = `<svg viewBox="0 0 ${W} 190" role="img" aria-label="血壓刻度：最近 7 天早晚每一次和平均">
