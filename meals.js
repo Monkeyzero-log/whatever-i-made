@@ -232,8 +232,9 @@ window.MEALS = [
       { name: "冬瓜（含皮生重）", g: 270, kcal: 29, p: 1.1, f: 0.2, c: 6.5, salt: 0, sugar: 0, fiber: 2.9 },
       { name: "金針菇", g: 200, kcal: 74, p: 5.2, f: 0.6, c: 14.4, salt: 0, sugar: 0, fiber: 4.6 },
       { name: "桂格即食燕麥片經典原味", g: 35, kcal: 132, p: 3.9, f: 3.3, c: 19.5, salt: 0, sugar: 0, fiber: 4.2 },
+      { name: "白芭樂", g: 168, kcal: 67, p: 1.2, f: 0.2, c: 17.1, sugar: 0, fiber: 5.9 },
     ],
-    note: "計劃。塩こんぶ約 2.5 g，鹽約 0.6 g。冬瓜 270 g，剩下的一起煮。",
+    note: "計劃。塩こんぶ約 2.5 g，鹽約 0.6 g。冬瓜 270 g，剩下的一起煮。芭樂 168 g 從點心扣來。",
   },
   {
     date: "2026-12-10",
@@ -253,9 +254,9 @@ window.MEALS = [
     status: "plan",
     items: [
       { name: "芒果酸奶冰（3 盒）", kcal: 270, p: 12.1, f: 12.2, c: 30.2, sugar: 0 },
-      { name: "白芭樂", g: 450, kcal: 180, p: 3.1, f: 0.5, c: 45.9, sugar: 0, fiber: 15.8 },
+      { name: "白芭樂", g: 282, kcal: 113, p: 1.9, f: 0.3, c: 28.8, sugar: 0, fiber: 9.9 },
     ],
-    note: "計劃。酸奶冰三盒。芭樂約 450 g。",
+    note: "計劃。酸奶冰三盒。芭樂剩 282 g。",
   },
 ];
 
