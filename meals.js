@@ -228,11 +228,12 @@ window.MEALS = [
     status: "plan",
     items: [
       { name: "秋刀魚（大條，去頭去內臟，生重，塩こんぶ醃）", g: 106.7, kcal: 296, p: 20.1, f: 23.3, c: 4.4 },
-      { name: "冬瓜（含皮生重，約一半）", g: 140, kcal: 15, p: 0.6, f: 0.1, c: 3.4, salt: 0, sugar: 0, fiber: 1.5 },
+      { name: "塩こんぶ（醃魚）", g: 2.5, kcal: 5, p: 0.7, f: 0.1, c: 0.7, salt: 0.6, sugar: 0, fiber: 0.2 },
+      { name: "冬瓜（含皮生重）", g: 270, kcal: 29, p: 1.1, f: 0.2, c: 6.5, salt: 0, sugar: 0, fiber: 2.9 },
       { name: "金針菇", g: 200, kcal: 74, p: 5.2, f: 0.6, c: 14.4, salt: 0, sugar: 0, fiber: 4.6 },
       { name: "桂格即食燕麥片經典原味", g: 35, kcal: 132, p: 3.9, f: 3.3, c: 19.5, salt: 0, sugar: 0, fiber: 4.2 },
     ],
-    note: "計劃。冬瓜分一半，煮時再秤。塩こんぶ克數未報。",
+    note: "計劃。塩こんぶ約 2.5 g，鹽約 0.6 g。冬瓜 270 g，剩下的一起煮。",
   },
   {
     date: "2026-12-10",
@@ -240,7 +241,6 @@ window.MEALS = [
     status: "plan",
     items: [
       { name: "雞胸肉（已醃，生重）", g: 181.6, kcal: 216, p: 42.3, f: 3.8, c: 0, salt: 0.95, sugar: 0 },
-      { name: "冬瓜（含皮生重，剩下的另一半）", g: 140, kcal: 15, p: 0.6, f: 0.1, c: 3.4, salt: 0, sugar: 0, fiber: 1.5 },
       { name: "金針菇", g: 200, kcal: 74, p: 5.2, f: 0.6, c: 14.4, salt: 0, sugar: 0, fiber: 4.6 },
       { name: "滑豆腐（一盒，配香菜）", g: 228, kcal: 116, p: 7.8, f: 7.8, c: 3.4, salt: 0.2, sugar: 0 },
       { name: "桂格即食燕麥片經典原味", g: 35, kcal: 132, p: 3.9, f: 3.3, c: 19.5, salt: 0, sugar: 0, fiber: 4.2 },
