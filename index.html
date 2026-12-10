@@ -1314,8 +1314,6 @@
         if (!bpOn.has(b.date)) bpOn.set(b.date, []);
         bpOn.get(b.date).push(b);
       });
-      // 血壓目標是想降到的數字：上壓和下壓都到了才算達標
-      const reached = b => goals.bpSys && goals.bpDia && b.sys <= goals.bpSys && b.dia <= goals.bpDia;
       // 運動：一天可以有幾項
       const moveOn = new Map();
       workouts.forEach(w => {
@@ -1366,18 +1364,10 @@
           focus.append(el("p", "weighed", "體重 " + weightOn.get(selected) + " kg" + target));
         }
         focus.append(...weightRuler(weights, goals.weight, selected));
-        if (bpOn.has(selected)) {
-          const line = el("p", "weighed");
-          line.append("血壓 ");
-          bpOn.get(selected).slice().sort((a, b) => (a.time || "").localeCompare(b.time || "")).forEach((b, i) => {
-            if (i) line.append("　");
-            const r = el("span", reached(b) ? "bp-ok" : "", (b.time ? b.time + " " : "") + b.sys + "/" + b.dia + (b.pulse ? "（心率 " + b.pulse + "）" : ""));
-            line.append(r);
-          });
-          if (goals.bpSys) line.append(el("span", "dim", "　目標降到 " + goals.bpSys + "/" + goals.bpDia));
-          focus.append(line);
-        }
-        focus.append(...bpScale(pressures, goals, selected));
+        // 血壓：當天每一次不另外列，下面的刻度已經分早晚；上面只寫目標
+        const bpParts = bpScale(pressures, goals, selected);
+        if (bpParts.length && goals.bpSys) focus.append(el("p", "weighed", "血壓目標降到 " + goals.bpSys + "/" + goals.bpDia));
+        focus.append(...bpParts);
         if (moveOn.has(selected)) focus.append(el("p", "weighed moved", "運動 " + moveOn.get(selected).map(moveText).join("、")));
         const cards = el("div", "meals");
         list.forEach(m => cards.append(mealCard(m)));
