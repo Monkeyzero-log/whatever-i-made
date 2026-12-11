@@ -1502,15 +1502,28 @@
     if (window.WORKS) {
       const studies = window.STUDIES || [];
       const courses = window.COURSES || [];
-      const finals = studies.filter(s => s.final).map(s => ({ ...s.final, note: s.final.note || s.title, idea: s.idea }));
-      // 每課中間的圖和課程結業的圖也算作品
+      const finals = [];
+      // 有圖又有日期的草稿和練習也算每天畫的；note 前面寫來源（F19）
+      const sketches = (steps, source) => (steps || []).forEach(s => {
+        if (s.img && s.date) finals.push({ img: s.img, date: s.date, note: s.note ? source + "　" + s.note : source });
+      });
+      studies.forEach(s => {
+        sketches(s.steps, s.title);
+        if (s.final) finals.push({ ...s.final, note: s.final.note || s.title, idea: s.idea });
+      });
+      // 每課的練習、中間的圖和課程結業的圖也算作品
       courses.forEach(c => {
         (c.lessons || []).forEach((l, i) => {
+          sketches(l.steps, c.title + " " + lessonTitle(l, i));
           if (l.final) finals.push({ ...l.final, note: l.final.note || c.title + " " + lessonTitle(l, i), idea: l.idea });
         });
         if (c.final) finals.push({ ...c.final, note: c.final.note || c.title, idea: c.idea });
       });
-      const works = [...window.WORKS, ...finals].sort((a, b) => a.date.localeCompare(b.date));
+      // 同一張圖只算一次，留先出現的（works.js 優先）
+      const seen = new Set();
+      const works = [...window.WORKS, ...finals]
+        .filter(w => !w.img || !seen.has(w.img) && seen.add(w.img))
+        .sort((a, b) => a.date.localeCompare(b.date));
       showStatus(works);
       const rounds = splitRounds(works);
       const hasCompare = render(rounds);
