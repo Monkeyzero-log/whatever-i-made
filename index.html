@@ -82,6 +82,32 @@
     button.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
     .cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cell svg { width: 62%; fill: none; stroke: var(--ghost); stroke-width: 11; stroke-linecap: round; }
+    /* 作品：畫整張放進格子不裁切，旁邊一張棋譜（F18） */
+    .tidy .cell { padding: 9%; }
+    .tidy .cell img { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+    .tidy .cell svg { width: 40%; stroke: #262626; }
+    .tidy .cell:not(:nth-child(3n)) { border-right-width: 2px; }
+    .tidy .cell:nth-child(-n+6) { border-bottom-width: 2px; }
+    .tidy .cell.on img { outline-width: 2px; }
+    .cell .num { position: absolute; top: 6px; left: 8px; font-size: .7rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .cell.on .num { color: var(--accent); }
+    .record { display: grid; grid-template-columns: minmax(0, 620px) minmax(220px, 1fr); gap: 40px; align-items: start; max-width: 1080px; }
+    .moves { margin: 0; padding: 0; list-style: none; font-size: .88rem; }
+    /* 三手一組，對應井字的一列 */
+    .moves li { border-bottom: 1px solid var(--ghost); }
+    .moves li:nth-child(3n+1) { border-top: 1px solid var(--ghost); }
+    .moves li:nth-child(3n+1):not(:first-child) { margin-top: 18px; }
+    .move {
+      display: grid; grid-template-columns: 2.2em 3.4em minmax(0, 1fr); gap: 0 8px; width: 100%; padding: 8px 4px;
+      border: 0; background: none; color: inherit; font: inherit; text-align: left;
+    }
+    button.move { cursor: pointer; }
+    button.move:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .move b { font-weight: 400; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .move time { font-variant-numeric: tabular-nums; }
+    .move span { color: #bbb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .moves li.on, .moves li.on b, .moves li.on span { color: var(--accent); }
+    .moves li.empty, .moves li.empty b { color: var(--ghost); }
     /* 英文：棋子排在棋盤線上，一次學習一組，黑白輪流 */
     .stones {
       display: flex; flex-wrap: wrap; gap: 10px 12px; max-width: 1040px; margin-bottom: 28px; min-height: 26px;
@@ -134,7 +160,6 @@
     dialog .ts .body { color: #ccc; border-left: 2px solid var(--ghost); padding-left: 12px; }
     .voices { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; max-width: 1040px; }
     .voices p { white-space: pre-line; }
-    .cell time { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
     .cell.on { color: var(--accent); }
     .cell { position: relative; }
     .tip {
@@ -377,7 +402,7 @@
       /* 飲食在手機上內容排前、目錄排後，吃完拍照後打開就能確認 */
       body.page-first #page { order: 1; border-bottom: 2px solid var(--frame); }
       body.page-first #index, body.page-first #side { order: 2; }
-      .round .pair { grid-template-columns: 1fr; max-width: 380px; }
+      .record { grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 420px; }
       .compare .pair { gap: 16px; }
       .voices { grid-template-columns: 1fr; gap: 24px; }
       .frames { grid-template-columns: 1fr; gap: 24px; }
@@ -460,14 +485,28 @@
       return img;
     }
 
-    // 日期，滑過時顯示 note
-    function dateLabel(work) {
+    // 作品格：整張畫，左上角小字是第幾手
+    function drawing(work, i) {
       const f = document.createDocumentFragment();
-      const t = el("time", "", work.date.slice(5).replace("-", "/"));
-      t.dateTime = work.date;
-      f.append(t);
-      if (work.note) f.append(el("span", "tip", work.note));
+      f.append(picture(work), el("span", "num", String(i + 1)));
       return f;
+    }
+
+    // 棋譜：9 行「第幾手　日期　文字」，三手一組；還沒畫的寫「—」
+    function moveList(works) {
+      const ol = el("ol", "moves");
+      for (let i = 0; i < 9; i++) {
+        const work = works[i];
+        const li = el("li", work ? "" : "empty");
+        const row = el(work ? "button" : "div", "move");
+        const t = el("time", "", work ? work.date.slice(5).replace("-", "/") : "—");
+        if (work) t.dateTime = work.date;
+        row.append(el("b", "", String(i + 1)), t, el("span", "", work?.note || ""));
+        if (work) row.onclick = () => openViewer(work);
+        li.append(row);
+        ol.append(li);
+      }
+      return ol;
     }
 
     // 一個項目是一張圖，或一筆資料（ref）
@@ -503,7 +542,7 @@
       for (let i = 0; i < 9; i++) {
         const work = works[i];
         const c = el(work ? "button" : "div", "cell");
-        c.append(work ? content(work) : mark(pattern[i]));
+        c.append(work ? content(work, i) : mark(pattern[i]));
         if (work) {
           c.setAttribute("aria-label", "放大 " + work.date + (work.note ? " " + work.note : ""));
           c.onclick = () => open(work);
@@ -518,8 +557,10 @@
         const both = [a.children[i], b.children[i]];
         const set = on => both.forEach(c => c.classList.toggle("on", on));
         both.forEach(c => {
-          c.onmouseenter = c.onfocus = () => set(true);
-          c.onmouseleave = c.onblur = () => set(false);
+          c.addEventListener("mouseenter", () => set(true));
+          c.addEventListener("mouseleave", () => set(false));
+          c.addEventListener("focusin", () => set(true));
+          c.addEventListener("focusout", () => set(false));
         });
       }
     }
@@ -639,12 +680,13 @@
         const pattern = PATTERNS[n % PATTERNS.length];
         const h = el("h2", "", number(n));
         if (list.length) h.append(el("span", "", range(list)));
-        const pair = el("div", "pair");
-        const left = board(list, pattern, picture);
-        const right = board(list, pattern, dateLabel);
+        const record = el("div", "record");
+        const left = board(list, pattern, drawing);
+        left.classList.add("tidy");
+        const right = moveList(list);
         linkCells(left, right, list.length);
-        pair.append(left, right);
-        addView("r" + number(n), "round", h, pair);
+        record.append(left, right);
+        addView("r" + number(n), "round", h, record);
       });
 
       // 有第二局的畫之後才比較
@@ -653,7 +695,9 @@
       const pair = el("div", "pair");
       [0, drawn.length - 1].forEach(n => {
         const box = el("div");
-        box.append(el("h3", "dim", number(n)), board(drawn[n], PATTERNS[n % PATTERNS.length], picture));
+        const b = board(drawn[n], PATTERNS[n % PATTERNS.length], picture);
+        b.classList.add("tidy");
+        box.append(el("h3", "dim", number(n)), b);
         pair.append(box);
       });
       addView("vs", "compare", el("h2", "", "最初與現在"), pair);
