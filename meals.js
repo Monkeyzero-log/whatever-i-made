@@ -303,13 +303,13 @@ window.MEALS = [
   {
     date: "2026-12-11",
     meal: "點心",
-    status: "plan",
+    status: "ate",
     items: [
       { name: "Rise Bar 乳清蛋白質粉（巧克力杏仁味）", g: 36, kcal: 150, p: 25, f: 3.5, c: 4, salt: 0.65, fiber: 1 },
       { name: "德運全脂奶粉", g: 15, kcal: 78, p: 3.8, f: 4.3, c: 6.0, salt: 0.13 },
       { name: "嘉吉碱化可可粉", g: 5, kcal: 15, p: 1.1, f: 0.5, c: 0.5, salt: 0, fiber: 1.6 },
     ],
-    note: "計劃。蛋白質粉一份 36 g，加全脂奶粉 15 g、可可粉 5 g。哪一餐未定。",
+    note: "實吃。蛋白質粉一份 36 g，加全脂奶粉 15 g、可可粉 5 g。",
   },
 ];
 
