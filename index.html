@@ -57,8 +57,6 @@
       background: linear-gradient(var(--ghost), var(--ghost)) content-box, var(--bg);
     }
     .mini i.lit { background: linear-gradient(currentColor, currentColor) content-box, var(--bg); }
-    .mini i.x { padding: 3px 0; background: var(--bg); color: var(--accent); }
-    .mini i.t { padding: 0; background: var(--bg); color: var(--fg); line-height: 8px; }
     nav .mini i.lit { color: var(--fg); }
     .mini.chess { grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 0; border: 2px solid var(--line); background: var(--bg); }
     .mini.chess i { padding: 0; background: var(--bg); }
@@ -66,7 +64,6 @@
     nav a:hover .mini i.lit, nav a:focus-visible .mini i.lit, nav a[aria-current] .mini i.lit { color: var(--accent); }
     #page h2 { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 14px; font-size: 1.05rem; font-weight: 600; }
     #page h2 span { font-weight: 400; color: var(--dim); }
-    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; max-width: 1040px; }
     .single .steps { max-width: 560px; }
     .single .ref small { font-size: .85rem; }
 
@@ -82,32 +79,98 @@
     button.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
     .cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cell svg { width: 62%; fill: none; stroke: var(--ghost); stroke-width: 11; stroke-linecap: round; }
-    /* 作品：畫整張放進格子不裁切，旁邊一張棋譜（F18） */
-    .tidy .cell { padding: 9%; }
-    .tidy .cell img { width: auto; height: auto; max-width: 100%; max-height: 100%; }
-    .tidy .cell svg { width: 40%; stroke: #262626; }
-    .tidy .cell:not(:nth-child(3n)) { border-right-width: 2px; }
-    .tidy .cell:nth-child(-n+6) { border-bottom-width: 2px; }
-    .tidy .cell.on img { outline-width: 2px; }
-    .cell .num { position: absolute; top: 6px; left: 8px; font-size: .7rem; color: var(--dim); font-variant-numeric: tabular-nums; }
-    .cell.on .num { color: var(--accent); }
-    .record { display: grid; grid-template-columns: minmax(0, 620px) minmax(220px, 1fr); gap: 40px; align-items: start; max-width: 1080px; }
-    .moves { margin: 0; padding: 0; list-style: none; font-size: .88rem; }
-    /* 三手一組，對應井字的一列 */
-    .moves li { border-bottom: 1px solid var(--ghost); }
-    .moves li:nth-child(3n+1) { border-top: 1px solid var(--ghost); }
-    .moves li:nth-child(3n+1):not(:first-child) { margin-top: 18px; }
-    .move {
-      display: grid; grid-template-columns: 2.2em 3.4em minmax(0, 1fr); gap: 0 8px; width: 100%; padding: 8px 4px;
-      border: 0; background: none; color: inherit; font: inherit; text-align: left;
+    /* 上列：草圖、設定地圖兩個圖示，最右邊是搜尋格（F20） */
+    #index { align-items: flex-end; }
+    .tabs { display: flex; gap: 14px 22px; }
+    .tabs a { width: 56px; }
+    .tab-icon { display: block; width: 43px; height: 43px; margin: 0 auto 4px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+    .search {
+      display: flex; align-items: center; gap: 6px; width: min(280px, 100%); margin-left: auto; align-self: center;
+      padding: 4px 8px; border: 1px solid var(--frame); background: #0c0c0c;
     }
-    button.move { cursor: pointer; }
-    button.move:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .move b { font-weight: 400; color: var(--dim); font-variant-numeric: tabular-nums; }
-    .move time { font-variant-numeric: tabular-nums; }
-    .move span { color: #bbb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .moves li.on, .moves li.on b, .moves li.on span { color: var(--accent); }
-    .moves li.empty, .moves li.empty b { color: var(--ghost); }
+    .search:focus-within { border-color: var(--accent); }
+    .search svg { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--dim); stroke-width: 2; }
+    .search input { flex: 1; min-width: 0; padding: 2px 0; border: 0; outline: 0; background: none; color: var(--fg); font: inherit; font-size: .9rem; }
+    mark { background: none; color: var(--accent); }
+    /* 草圖：一個不分局、一直往下長的井字，新的在前面；畫整張放進去不裁切 */
+    .grow { max-width: 760px; }
+    .grow .cell { padding: 8% 8% 5%; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 6px; border-bottom-width: 2px; }
+    .grow .cell:not(:nth-child(3n)) { border-right-width: 2px; }
+    .grow .cell.last { border-bottom-width: 0; }
+    .grow .cell img { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+    .grow .cap, .grow .hit {
+      justify-self: stretch; min-width: 0; font-size: .72rem; line-height: 1.4; color: var(--dim); text-align: left;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .grow .hit { color: #bbb; }
+    .grow button.cell:hover .cap, .grow button.cell:focus-visible .cap { color: var(--accent); }
+    .grow button.cell:hover img, .grow button.cell:focus-visible img { outline: 2px solid var(--accent); }
+    /* 草圖的大圖：旁邊是日期、題目、文字和標籤 */
+    .spread { display: grid; grid-template-columns: minmax(0, auto) minmax(200px, 300px); gap: 28px; align-items: start; margin-bottom: 14px; }
+    .spread img { max-width: min(62vw, 960px); max-height: 82vh; }
+    .spread .meta { padding-top: 4px; }
+    .spread time { font-size: .85rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .spread h3 { margin: 2px 0 0; font-size: 1.1rem; }
+    .spread p { max-width: none; margin: 10px 0 14px; text-align: left; color: #ccc; }
+    .spread .chips { margin-top: 14px; }
+    /* 標籤：■ 世界觀、● 人物、◎ 配對 */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    .chip, dialog .chip { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: #ccc; text-decoration: none; }
+    .chip::before { content: ""; flex: none; width: 11px; height: 11px; border: 1.5px solid currentColor; border-radius: 50%; }
+    .chip.person::before { background: currentColor; }
+    .chip.pair::before { box-shadow: 5px 0 0 -1.5px var(--bg), 5px 0 0 0 currentColor; }
+    .chip.world::before { border-radius: 2px; }
+    .chip:hover, .chip:focus-visible, dialog .chip:hover, dialog .chip:focus-visible { color: var(--accent); outline: none; }
+    .lbl { margin: 0 0 8px; font-size: .8rem; color: var(--dim); }
+    .kind { font-size: .8rem; color: var(--dim); }
+    /* 設定頁 */
+    #page h2.lore-name { margin: 0; font-size: 1.4rem; }
+    .lore-page .line { margin: 4px 0 18px; color: #ccc; }
+    .lore { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; align-items: start; max-width: 1040px; margin-bottom: 32px; }
+    .lore.only { grid-template-columns: minmax(0, 1fr); }
+    .lore .text { padding: 14px 16px; background: #161616; color: #ccc; font-size: .92rem; white-space: pre-line; }
+    .rel .chips { margin-bottom: 14px; }
+    /* 設定地圖：大圈是世界觀、棋子是人物、紅線是配對 */
+    .mapwrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 32px; align-items: start; }
+    .map-area { min-width: 0; }
+    .map { display: block; max-width: 100%; overflow: visible; }
+    .map text { font-family: inherit; text-anchor: middle; }
+    .map .wname { fill: var(--dim); font-size: 14px; }
+    .map .sname { fill: var(--fg); font-size: 11px; }
+    .map .boxname { fill: #777; font-size: 13px; }
+    .map .rim { fill: transparent; stroke: #555; stroke-width: 2; stroke-dasharray: 6 6; }
+    .map .box { fill: none; stroke: #444; stroke-dasharray: 3 5; }
+    .map .stone { fill: #ddd; stroke: #bbb; stroke-width: 2; }
+    .map .hollow { fill: var(--bg); stroke: #bbb; stroke-width: 2; }
+    .map .tie { stroke: var(--accent); stroke-width: 2.5; }
+    .map .tie.far { stroke-width: 1; stroke-dasharray: 3 5; }
+    .map .grab { stroke: transparent; stroke-width: 14; }
+    .map .node { cursor: pointer; outline: none; }
+    .map .node:hover .stone, .map .node:hover .hollow, .map .node:focus-visible .stone, .map .node:focus-visible .hollow { stroke: var(--accent); }
+    .map .node:hover text, .map .node:focus-visible text { fill: var(--accent); }
+    .map .world:hover .rim, .map .world:focus-visible .rim { fill: rgba(239, 106, 76, .06); }
+    .map .pair:hover .tie, .map .pair:focus-visible .tie { stroke-width: 4; }
+    .map .sel .rim, .map .sel .stone, .map .sel .hollow { stroke: var(--accent); stroke-width: 3; }
+    .map .sel .rim { stroke-dasharray: none; fill: rgba(239, 106, 76, .05); }
+    .map .sel text { fill: var(--accent); }
+    .map .pair.sel .tie { stroke-width: 4; }
+    .map .faded { opacity: .25; }
+    .panel { position: sticky; top: 12px; min-width: 0; padding-left: 24px; border-left: 1px solid var(--ghost); }
+    .panel > .dim { margin: 0; white-space: pre-line; }
+    #page .pname { margin: 0; font-size: 1.2rem; font-weight: 600; }
+    .panel .pline { margin: 4px 0 8px; color: #ccc; font-size: .9rem; }
+    .panel .more { display: inline-block; margin-bottom: 18px; color: var(--dim); font-size: .85rem; }
+    .panel .more:hover, .panel .more:focus-visible { color: var(--accent); }
+    @media (max-width: 1000px) {
+      .mapwrap { grid-template-columns: minmax(0, 1fr); }
+      .panel { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--ghost); }
+    }
+    /* 搜尋結果的設定卡片 */
+    .cards { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+    .card { width: 220px; padding: 7px 10px; border: 1px solid var(--ghost); color: var(--fg); text-decoration: none; }
+    .card b { display: block; font-weight: 500; font-size: .9rem; }
+    .card span { display: block; font-size: .75rem; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card:hover, .card:focus-visible { border-color: var(--accent); outline: none; }
     /* 英文：棋子排在棋盤線上，一次學習一組，黑白輪流 */
     .stones {
       display: flex; flex-wrap: wrap; gap: 10px 12px; max-width: 1040px; margin-bottom: 28px; min-height: 26px;
@@ -402,8 +465,12 @@
       /* 飲食在手機上內容排前、目錄排後，吃完拍照後打開就能確認 */
       body.page-first #page { order: 1; border-bottom: 2px solid var(--frame); }
       body.page-first #index, body.page-first #side { order: 2; }
-      .record { grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 420px; }
-      .compare .pair { gap: 16px; }
+      /* 手機：上列兩個圖示一行，搜尋格在下一行、佔滿寬度 */
+      .search { width: 100%; margin-left: 0; }
+      .spread { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .spread img { max-width: 100%; max-height: 62vh; }
+      .lore { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .card { width: 100%; }
       .voices { grid-template-columns: 1fr; gap: 24px; }
       .frames { grid-template-columns: 1fr; gap: 24px; }
       .chess { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px 4px; }
@@ -423,7 +490,7 @@
     <p class="dim" id="status"></p>
     <nav id="corner" aria-label="繪畫和課程"></nav>
   </header>
-  <nav id="index" aria-label="作品目錄"></nav>
+  <nav id="index" aria-label="草圖和設定"></nav>
   <nav id="side" aria-label="語言和生活"></nav>
   <main id="page"></main>
   <dialog id="viewer">
@@ -432,6 +499,7 @@
   </dialog>
 
   <script src="works.js"></script>
+  <script src="lore.js"></script>
   <script src="studies.js"></script>
   <script src="english.js"></script>
   <script src="courses.js"></script>
@@ -441,8 +509,6 @@
   <script src="bp.js"></script>
   <script src="exercise.js"></script>
   <script>
-    // 每局預先排好的 ○✕，輪流使用
-    const PATTERNS = ["OXXXOXOOO", "XOXOXOOXO", "OOXXXOOXO", "XOOOXXOXO", "OXOOXXXOO"];
     // 研究的周圍 8 格，中間（4）是成品
     const AROUND = [0, 1, 2, 3, 5, 6, 7, 8];
     const $ = s => document.querySelector(s);
@@ -456,9 +522,6 @@
 
     const dots = date => date.replaceAll("-", ".");
     const number = n => String(n + 1).padStart(2, "0");
-
-    const range = list => list.length
-      ? dots(list[0].date) + " –" + (list.length === 9 ? " " + dots(list[8].date) : "") : "";
 
     function mark(type) {
       const t = document.createElement("template");
@@ -479,34 +542,10 @@
     function picture(work) {
       const img = el("img");
       img.src = "images/" + encodeURIComponent(work.img);
-      img.alt = work.note || (work.date ? work.date + " 的畫" : "畫");
+      img.alt = work.title || work.note || (work.date ? work.date + " 的畫" : "畫");
       img.loading = "lazy";
       img.onerror = () => img.replaceWith(el("span", "missing", "找不到 " + work.img));
       return img;
-    }
-
-    // 作品格：整張畫，左上角小字是第幾手
-    function drawing(work, i) {
-      const f = document.createDocumentFragment();
-      f.append(picture(work), el("span", "num", String(i + 1)));
-      return f;
-    }
-
-    // 棋譜：9 行「第幾手　日期　文字」，三手一組；還沒畫的寫「—」
-    function moveList(works) {
-      const ol = el("ol", "moves");
-      for (let i = 0; i < 9; i++) {
-        const work = works[i];
-        const li = el("li", work ? "" : "empty");
-        const row = el(work ? "button" : "div", "move");
-        const t = el("time", "", work ? work.date.slice(5).replace("-", "/") : "—");
-        if (work) t.dateTime = work.date;
-        row.append(el("b", "", String(i + 1)), t, el("span", "", work?.note || ""));
-        if (work) row.onclick = () => openViewer(work);
-        li.append(row);
-        ol.append(li);
-      }
-      return ol;
     }
 
     // 一個項目是一張圖，或一筆資料（ref）
@@ -537,39 +576,6 @@
       $("#viewer").scrollTop = 0;
     }
 
-    function board(works, pattern, content, open = openViewer) {
-      const b = el("div", "board");
-      for (let i = 0; i < 9; i++) {
-        const work = works[i];
-        const c = el(work ? "button" : "div", "cell");
-        c.append(work ? content(work, i) : mark(pattern[i]));
-        if (work) {
-          c.setAttribute("aria-label", "放大 " + work.date + (work.note ? " " + work.note : ""));
-          c.onclick = () => open(work);
-        }
-        b.append(c);
-      }
-      return b;
-    }
-
-    function linkCells(a, b, count) {
-      for (let i = 0; i < count; i++) {
-        const both = [a.children[i], b.children[i]];
-        const set = on => both.forEach(c => c.classList.toggle("on", on));
-        both.forEach(c => {
-          c.addEventListener("mouseenter", () => set(true));
-          c.addEventListener("mouseleave", () => set(false));
-          c.addEventListener("focusin", () => set(true));
-          c.addEventListener("focusout", () => set(false));
-        });
-      }
-    }
-
-    function showStatus(works) {
-      if (!works.length) return;
-      $("#status").textContent = `共 ${works.length} 幅　·　最近更新 ${dots(works.at(-1).date)}`;
-    }
-
     // 一個畫面：只顯示目前選中的一個
     function addView(key, cls, ...content) {
       const section = el("section", cls);
@@ -578,29 +584,13 @@
       $("#page").append(section);
     }
 
-    // 目錄裡的迷你井字
-    function miniLink(key, label, cells, title) {
-      const a = el(key ? "a" : "div", key ? "" : "soon");
-      if (key) a.href = "#" + key;
-      if (title) a.title = title;
-      const mini = el("div", "mini");
-      mini.setAttribute("aria-hidden", "true");
-      cells.forEach(c => mini.append(el("i", c, { x: "✕", t: "…" }[c])));
-      a.append(mini, label);
-      return a;
-    }
-
     // 有描述但還沒有正圖的，是「想畫」
     const isIdea = study => Boolean(study.idea && !study.final);
 
     const nine = f => Array.from({ length: 9 }, (_, i) => f(i));
 
-    // 上列：作品；左上：想畫、研究，之後接課程
-    function renderIndex(rounds, studies) {
-      rounds.forEach((list, n) => {
-        $("#index").append(miniLink("r" + number(n), number(n), nine(i => i < list.length ? "lit" : ""), range(list)));
-      });
-
+    // 左上：想畫、研究，之後接課程
+    function renderCorner(studies) {
       // 想畫和研究各一個圖示，不列每份的標題
       // 想畫：構圖三分線的小框；研究：超級井字，九格裡面各有一個小井字
       const top = el("div", "group");
@@ -626,13 +616,6 @@
       $("#side").append(h);
     }
 
-    // 上列最後的文字連結（最初與現在）
-    function indexText(key, text) {
-      const a = el("a", "text", text);
-      a.href = "#" + key;
-      $("#index").append(a);
-    }
-
     // 每個目錄有自己的標題和標語
     const MOTTOS = {
       made: ["made", "只要畫個圈都可以當我的狗屎上傳"],
@@ -641,10 +624,16 @@
       learn: ["learn", "哪怕只是畫火柴人，學到了就上傳"],
       say: ["say", "只要學到一個單詞，都直接上傳"],
       eat: ["eat", "哪怕只吃了一塊薯片，都直接上傳"],
+      drew: ["drew", "先畫，再補故事。"],
+      imagined: ["imagined", "先畫，再補故事。"],
+      found: ["found", "先畫，再補故事。"],
     };
     const ideaKeys = new Set();
 
     function sectionOf(key) {
+      if (key === "sketch") return "drew";
+      if (key === "map" || key.startsWith("lore-")) return "imagined";
+      if (key === "found") return "found";
       if (key === "ideas" || ideaKeys.has(key)) return "picture";
       if (key === "all" || /^s\d/.test(key)) return "study";
       if (key === "courses" || /^c\d/.test(key)) return "learn";
@@ -653,55 +642,408 @@
       return "made";
     }
 
-    function showView(home) {
-      const key = location.hash.slice(1);
+    // 網址的 # 後面可能是編碼過的中文（設定頁 #lore-名字）
+    function unhash(hash) {
+      try { return decodeURIComponent(hash.slice(1)); } catch { return hash.slice(1); }
+    }
+
+    const HOME = "sketch";
+
+    function showView() {
+      const key = unhash(location.hash);
       const views = [...document.querySelectorAll("[data-view]")];
-      const current = views.some(v => v.dataset.view === key) ? key : home;
+      let current = key !== "found" && views.some(v => v.dataset.view === key) ? key : HOME;
+      // 搜尋格有字時，內容換成搜尋結果；清空就回到原本那頁
+      const q = $("#q") ? $("#q").value.trim() : "";
+      if (q) {
+        fillFound(q);
+        current = "found";
+      }
       const [verb, motto] = MOTTOS[sectionOf(current)];
       $("#verb").textContent = verb;
       $("#motto").textContent = motto;
       views.forEach(v => { v.hidden = v.dataset.view !== current; });
       document.body.classList.toggle("page-first", current === "eat");
       document.querySelectorAll("nav a").forEach(a => {
-        if (a.hash === "#" + current) a.setAttribute("aria-current", "true");
+        if (unhash(a.hash) === current) a.setAttribute("aria-current", "true");
         else a.removeAttribute("aria-current");
       });
+      if (current === "map") drawMap();
     }
 
-    function splitRounds(works) {
-      // 剛好填滿 9 格時，會多開一局空的
-      const rounds = [];
-      for (let i = 0; i <= works.length; i += 9) rounds.push(works.slice(i, i + 9));
-      return rounds;
+    // ── 草圖、設定、設定地圖、搜尋（F20） ──
+    const KINDS = { "世界觀": "world", "人物": "person", "配對": "pair" };
+    const md = date => date.slice(5).replace("-", "/");
+    const loreHref = name => "#lore-" + encodeURIComponent(name);
+    const clip = (s, n) => [...s].length > n ? [...s].slice(0, n).join("") + "…" : s;
+
+    let SKETCHES = [];        // works.js 裡不是成品的每一幅，新的在前面
+    const SETS = new Map();   // 名字 → 設定
+
+    // lore.js 的設定；草圖用了但 lore.js 沒建的標籤當成人物
+    function loadSets(lore, sketches) {
+      lore.forEach(s => { if (s && s.name && KINDS[s.type] && !SETS.has(s.name)) SETS.set(s.name, s); });
+      sketches.forEach(w => (w.tags || []).forEach(t => {
+        if (!SETS.has(t)) SETS.set(t, { type: "人物", name: t });
+      }));
     }
 
-    function render(rounds) {
-      rounds.forEach((list, n) => {
-        const pattern = PATTERNS[n % PATTERNS.length];
-        const h = el("h2", "", number(n));
-        if (list.length) h.append(el("span", "", range(list)));
-        const record = el("div", "record");
-        const left = board(list, pattern, drawing);
-        left.classList.add("tidy");
-        const right = moveList(list);
-        linkCells(left, right, list.length);
-        record.append(left, right);
-        addView("r" + number(n), "round", h, record);
+    const setsOf = type => [...SETS.values()].filter(s => s.type === type);
+
+    // 配對的兩個人物；名字對不上就當成還沒寫是誰跟誰
+    function pairMembers(p) {
+      if (!p || p.type !== "配對") return null;
+      const m = (p.members || []).map(n => SETS.get(n));
+      return m.length === 2 && m.every(s => s && s.type === "人物") ? m : null;
+    }
+
+    // 人物的世界觀；寫了但沒有這個世界觀，就當成沒有
+    function worldOf(s) {
+      const w = s && s.type === "人物" && s.world && SETS.get(s.world);
+      return w && w.type === "世界觀" ? w : null;
+    }
+
+    const pairsWith = s => setsOf("配對").filter(p => pairMembers(p)?.includes(s));
+    const peopleIn = w => setsOf("人物").filter(p => worldOf(p) === w);
+    const pairsIn = w => setsOf("配對").filter(p => pairMembers(p)?.some(m => worldOf(m) === w));
+
+    // 哪些標籤的圖算進來：世界觀 → 加上圈裡的人物和配對；人物 → 加上有他的配對；配對 → 只有自己
+    function reach(s) {
+      const names = new Set([s.name]);
+      if (s.type === "世界觀") [...peopleIn(s), ...pairsIn(s)].forEach(x => names.add(x.name));
+      if (s.type === "人物") pairsWith(s).forEach(p => names.add(p.name));
+      return names;
+    }
+
+    const drawsOf = s => {
+      const names = reach(s);
+      return SKETCHES.filter(w => (w.tags || []).some(t => names.has(t)));
+    };
+
+    // 最近有畫的排前面
+    const lastCache = new Map();
+    const lastDrawn = s => {
+      if (!lastCache.has(s)) lastCache.set(s, drawsOf(s)[0]?.date || "");
+      return lastCache.get(s);
+    };
+    const byRecent = list => [...list].sort((a, b) => lastDrawn(b).localeCompare(lastDrawn(a)) || a.name.localeCompare(b.name, "zh-Hant"));
+
+    function showStatus(sketches) {
+      if (!sketches.length) return;
+      $("#status").textContent = `共 ${sketches.length} 幅　·　最近更新 ${dots(sketches[0].date)}`;
+    }
+
+    // 找到的字變強調色（不分大小寫）
+    function marked(text, q) {
+      const f = document.createDocumentFragment();
+      const low = text.toLowerCase(), k = q.toLowerCase();
+      let i = 0, j;
+      while (k && (j = low.indexOf(k, i)) >= 0) {
+        f.append(text.slice(i, j), el("mark", "", text.slice(j, j + k.length)));
+        i = j + k.length;
+      }
+      f.append(text.slice(i));
+      return f;
+    }
+
+    const hasText = (s, q) => Boolean(s) && s.toLowerCase().includes(q.toLowerCase());
+
+    // 搜尋結果：摘出找到的那一句（題目、文字或標籤）
+    function snippet(w, q) {
+      if (hasText(w.title, q)) return w.title;
+      if (hasText(w.note, q)) {
+        const k = q.toLowerCase();
+        let line = (w.note.split(/(?<=[。！？!?\n])/).find(x => hasText(x, q)) || w.note).trim();
+        const at = line.toLowerCase().indexOf(k);
+        if (at < 0) return clip(line, 40);
+        if ([...line].length > 40) {
+          const from = Math.max(0, at - 14), to = Math.min(line.length, at + k.length + 24);
+          line = (from > 0 ? "…" : "") + line.slice(from, to) + (to < line.length ? "…" : "");
+        }
+        return line;
+      }
+      return (w.tags || []).find(t => hasText(t, q)) || "";
+    }
+
+    // 草圖井字：一行三格，最後一行不滿就留空白，下面不畫線
+    function sketchBoard(list, q = "") {
+      const b = el("div", "board grow");
+      const total = Math.ceil(list.length / 3) * 3;
+      for (let i = 0; i < total; i++) {
+        const w = list[i];
+        const c = el(w ? "button" : "div", "cell" + (i >= total - 3 ? " last" : ""));
+        if (w) {
+          c.append(picture(w), el("span", "cap", md(w.date) + (w.title ? "　" + w.title : "")));
+          if (q) {
+            const hit = el("span", "hit");
+            hit.append(marked(snippet(w, q), q));
+            c.append(hit);
+          }
+          c.setAttribute("aria-label", "放大 " + w.date + (w.title ? " " + w.title : ""));
+          c.onclick = () => openSketch(w);
+        }
+        b.append(c);
+      }
+      return b;
+    }
+
+    // 標籤：點了打開那個設定頁
+    function chips(sets) {
+      const box = el("div", "chips");
+      sets.forEach(s => {
+        const a = el("a", "chip " + KINDS[s.type], s.name);
+        a.href = loreHref(s.name);
+        a.onclick = () => { if ($("#viewer").open) $("#viewer").close(); };
+        box.append(a);
+      });
+      return box;
+    }
+
+    // 草圖的大圖：旁邊是日期、題目、文字，下面是標籤；沒寫的就不顯示
+    function openSketch(w) {
+      const content = $("#viewer .content");
+      const spread = el("div", "spread");
+      const meta = el("div", "meta");
+      const t = el("time", "", dots(w.date));
+      t.dateTime = w.date;
+      meta.append(t);
+      if (w.title) meta.append(el("h3", "", w.title));
+      if (w.note) meta.append(el("p", "", w.note));
+      const tags = (w.tags || []).map(n => SETS.get(n)).filter(Boolean);
+      if (tags.length) meta.append(chips(tags));
+      spread.append(picture(w), meta);
+      content.replaceChildren(spread);
+      $("#viewer").showModal();
+      $("#viewer").scrollTop = 0;
+    }
+
+    // 設定頁：簡介、設定全文、相關的設定，下面是這個設定的全部草圖
+    function renderLore() {
+      SETS.forEach(s => {
+        const page = el("div", "lore-page");
+        page.append(el("div", "kind", s.type), el("h2", "lore-name", s.name));
+        if (s.line) page.append(el("p", "line", s.line));
+        const rel = el("div", "rel");
+        const row = (label, list) => { if (list.length) rel.append(el("div", "lbl", label), chips(list)); };
+        if (s.type === "世界觀") {
+          row("裡面的人物", byRecent(peopleIn(s)));
+          row("配對", pairsIn(s));
+        }
+        if (s.type === "人物") {
+          row("世界觀", [worldOf(s)].filter(Boolean));
+          row("配對", pairsWith(s));
+        }
+        if (s.type === "配對") {
+          const m = pairMembers(s) || [];
+          row("世界觀", [...new Set(m.map(worldOf).filter(Boolean))]);
+          row("人物", m);
+        }
+        if (s.text || rel.children.length) {
+          const lore = el("div", s.text && rel.children.length ? "lore" : "lore only");
+          if (s.text) lore.append(el("div", "text", s.text));
+          if (rel.children.length) lore.append(rel);
+          page.append(lore);
+        }
+        const draws = drawsOf(s);
+        if (draws.length) page.append(el("h3", "", "草圖"), sketchBoard(draws));
+        addView("lore-" + s.name, "", page);
+      });
+    }
+
+    // 設定地圖：選中的名字；再點一次取消
+    let mapSel = null;
+
+    function renderMap(loreOk) {
+      const h = el("h2", "", "設定地圖");
+      if (!loreOk) return addView("map", "", h, el("p", "dim", "lore.js 讀不到，檢查一下有沒有漏了逗號或引號。"));
+      if (!SETS.size) return addView("map", "", h, el("p", "dim", "還沒有設定。"));
+      const wrap = el("div", "mapwrap");
+      wrap.append(el("div", "map-area"), el("aside", "panel"));
+      addView("map", "", h, wrap);
+      fillPanel();
+    }
+
+    // 選中時不變淡的：自己、算進來的標籤、配對的兩個人、人物的世界觀
+    function near(s) {
+      const set = new Set(reach(s));
+      if (s.type === "人物") {
+        if (worldOf(s)) set.add(worldOf(s).name);
+        pairsWith(s).forEach(p => pairMembers(p).forEach(m => set.add(m.name)));
+      }
+      if (s.type === "配對") (pairMembers(s) || []).forEach(m => {
+        set.add(m.name);
+        if (worldOf(m)) set.add(worldOf(m).name);
+      });
+      if (s.type === "世界觀") pairsIn(s).forEach(p => pairMembers(p).forEach(m => set.add(m.name)));
+      return set;
+    }
+
+    function drawMap() {
+      const area = $(".map-area");
+      if (!area || !area.clientWidth) return;
+      const W = Math.max(280, area.clientWidth);
+      const GAP = 72, PAD = 46, LABEL = 26, SPACE = 24, ROUND = 1.42;
+      const groups = byRecent(setsOf("世界觀")).map(w => ({ world: w, members: byRecent(peopleIn(w)) }));
+      const loose = byRecent([...setsOf("人物").filter(p => !worldOf(p)), ...setsOf("配對").filter(p => !pairMembers(p))]);
+      if (loose.length) groups.push({ world: null, members: loose });
+
+      const lit = mapSel && SETS.has(mapSel) ? near(SETS.get(mapSel)) : null;
+      const state = name => name === mapSel ? " sel" : lit && !lit.has(name) ? " faded" : "";
+      const node = (cls, name) => {
+        const g = svg("g", { class: "node " + cls + state(name), tabindex: "0", role: "button", "aria-label": name });
+        g.onclick = () => pick(name);
+        g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(name); } };
+        return g;
+      };
+
+      const back = svg("g"), ties = svg("g"), stones = svg("g");
+      const pos = new Map();
+      let x = 0, y = 0, rowH = 0;
+      groups.forEach(g => {
+        const n = Math.max(g.members.length, 1);
+        const scale = g.world ? ROUND : 1;
+        // 寬度排不下就少放幾欄，往下長
+        const fit = Math.max(1, Math.floor((W / scale - 2 * PAD) / GAP) + 1);
+        const k = Math.min(Math.ceil(Math.sqrt(n)), fit), rows = Math.ceil(n / k);
+        const innerW = (k - 1) * GAP + 2 * PAD, innerH = (rows - 1) * GAP + 2 * PAD;
+        let w = innerW * scale, h = innerH * scale;
+        // 世界觀盡量是正圓；手機上太長才變成橢圓
+        if (g.world) {
+          const d = Math.max(w, h, 150);
+          if (d <= W) w = h = d;
+          else { w = Math.max(w, 150); h = Math.max(h, 150); }
+        }
+        if (x > 0 && x + w > W) { x = 0; y += rowH + SPACE; rowH = 0; }
+        const cx = x + w / 2, cy = y + LABEL + h / 2;
+        if (g.world) {
+          const wg = node("world", g.world.name);
+          wg.append(
+            svg("ellipse", { class: "rim", cx, cy, rx: w / 2 - 4, ry: h / 2 - 4 }),
+            svg("text", { class: "wname", x: cx, y: y + 18 }, clip(g.world.name, 14)),
+          );
+          back.append(wg);
+        } else {
+          back.append(
+            svg("rect", { class: "box", x: x + 2, y: y + LABEL, width: w - 4, height: h }),
+            svg("text", { class: "boxname", x: cx, y: y + 18 }, "沒有世界觀"),
+          );
+        }
+        g.members.forEach((m, i) => {
+          pos.set(m.name, [cx - (k - 1) * GAP / 2 + (i % k) * GAP, cy - (rows - 1) * GAP / 2 + Math.floor(i / k) * GAP - 8]);
+        });
+        x += w + SPACE;
+        rowH = Math.max(rowH, h + LABEL);
       });
 
-      // 有第二局的畫之後才比較
-      const drawn = rounds.filter(r => r.length);
-      if (drawn.length < 2) return false;
-      const pair = el("div", "pair");
-      [0, drawn.length - 1].forEach(n => {
-        const box = el("div");
-        const b = board(drawn[n], PATTERNS[n % PATTERNS.length], picture);
-        b.classList.add("tidy");
-        box.append(el("h3", "dim", number(n)), b);
-        pair.append(box);
+      // 配對：同一個世界觀粗實線，不同世界觀細虛線
+      setsOf("配對").forEach(p => {
+        const m = pairMembers(p);
+        if (!m) return;
+        const [[x1, y1], [x2, y2]] = m.map(s => pos.get(s.name));
+        const far = worldOf(m[0]) !== worldOf(m[1]);
+        const g = node("pair", p.name);
+        g.append(svg("line", { class: "tie" + (far ? " far" : ""), x1, y1, x2, y2 }), svg("line", { class: "grab", x1, y1, x2, y2 }));
+        ties.append(g);
       });
-      addView("vs", "compare", el("h2", "", "最初與現在"), pair);
-      return true;
+
+      // 人物是實心棋子；還沒寫是誰跟誰的配對是兩顆疊在一起的空心棋子
+      pos.forEach(([px, py], name) => {
+        const s = SETS.get(name);
+        const g = node(s.type === "配對" ? "duo" : "person", name);
+        if (s.type === "配對") {
+          g.append(svg("circle", { class: "hollow", cx: px - 6, cy: py, r: 11 }), svg("circle", { class: "hollow", cx: px + 6, cy: py, r: 11 }));
+        } else {
+          g.append(svg("circle", { class: "stone", cx: px, cy: py, r: 12 }));
+        }
+        g.append(svg("text", { class: "sname", x: px, y: py + 28 }, clip(name, 6)));
+        stones.append(g);
+      });
+
+      const H = y + rowH + 4;
+      const map = svg("svg", { class: "map", viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+      map.append(back, ties, stones);
+      area.replaceChildren(map);
+    }
+
+    function pick(name) {
+      mapSel = mapSel === name ? null : name;
+      // 重畫前記住焦點，鍵盤操作不會跳走
+      drawMap();
+      fillPanel();
+      const again = [...document.querySelectorAll(".map .node")].find(g => g.getAttribute("aria-label") === name);
+      if (again) again.focus({ preventScroll: true });
+      if (mapSel && matchMedia("(max-width: 1000px)").matches) $(".panel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    // 地圖右邊：選中的設定和相關的草圖
+    function fillPanel() {
+      const panel = $(".panel");
+      if (!panel) return;
+      panel.replaceChildren();
+      const s = mapSel && SETS.get(mapSel);
+      if (!s) {
+        panel.append(el("p", "dim", "圈＝整個世界觀的成品和草圖\n棋子＝這個人物出現的圖\n紅線＝這一對一起出現的圖"));
+        return;
+      }
+      panel.append(el("div", "kind", s.type), el("h3", "pname", s.name));
+      if (s.line) panel.append(el("p", "pline", s.line));
+      const more = el("a", "more", "看設定全文");
+      more.href = loreHref(s.name);
+      panel.append(more);
+      const draws = drawsOf(s);
+      if (draws.length) panel.append(el("div", "lbl", "草圖"), sketchBoard(draws));
+    }
+
+    // 上列：草圖、設定地圖，最右邊是搜尋格
+    const TAB_ICONS = {
+      sketch: '<path d="M15 5v30M25 5v30M5 15h30M5 25h30"/>',
+      map: '<circle cx="20" cy="20" r="16" stroke-dasharray="3 3"/><path d="M13 17L27 24"/><circle cx="13" cy="17" r="3.5" fill="currentColor"/><circle cx="27" cy="24" r="3.5" fill="currentColor"/>',
+    };
+
+    function renderTabs() {
+      const group = el("div", "tabs");
+      [["sketch", "草圖"], ["map", "設定地圖"]].forEach(([key, name]) => {
+        const a = el("a");
+        a.href = "#" + key;
+        const t = document.createElement("template");
+        t.innerHTML = `<svg class="tab-icon" viewBox="0 0 40 40" aria-hidden="true">${TAB_ICONS[key]}</svg>`;
+        a.append(t.content.firstChild, name);
+        group.append(a);
+      });
+      const label = el("label", "search");
+      label.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>';
+      const input = el("input");
+      input.id = "q";
+      input.type = "search";
+      input.placeholder = "搜尋";
+      input.setAttribute("aria-label", "搜尋設定和草圖");
+      input.oninput = () => showView();
+      label.append(input);
+      $("#index").append(group, label);
+    }
+
+    // 搜尋結果：先是設定卡片，再是草圖
+    function fillFound(q) {
+      const box = $('[data-view="found"]');
+      box.replaceChildren(el("h2", "", "「" + q + "」"));
+      const sets = [...SETS.values()].filter(s => hasText(s.name, q) || hasText(s.line, q) || hasText(s.text, q));
+      const draws = SKETCHES.filter(w => hasText(w.title, q) || hasText(w.note, q) || (w.tags || []).some(t => hasText(t, q)));
+      if (!sets.length && !draws.length) return box.append(el("p", "dim", "找不到。"));
+      if (sets.length) {
+        const cards = el("div", "cards");
+        sets.forEach(s => {
+          const a = el("a", "card");
+          a.href = loreHref(s.name);
+          const b = el("b");
+          b.append(marked(s.name, q));
+          const line = el("span", "", s.type + (s.line ? "　" : ""));
+          if (s.line) line.append(marked(s.line, q));
+          a.append(b, line);
+          cards.append(a);
+        });
+        box.append(el("div", "lbl", "設定"), cards);
+      }
+      if (draws.length) box.append(el("div", "lbl", "草圖"), sketchBoard(draws, q));
     }
 
     // 中間是成品，周圍 8 格是過程，沒用到的格留空
@@ -1502,47 +1844,49 @@
     if (window.WORKS) {
       const studies = window.STUDIES || [];
       const courses = window.COURSES || [];
-      const finals = [];
-      // 有圖又有日期的草稿和練習也算每天畫的；note 前面寫來源（F19）
-      const sketches = (steps, source) => (steps || []).forEach(s => {
-        if (s.img && s.date) finals.push({ img: s.img, date: s.date, note: s.note ? source + "　" + s.note : source });
-      });
-      studies.forEach(s => {
-        sketches(s.steps, s.title);
-        if (s.final) finals.push({ ...s.final, note: s.final.note || s.title, idea: s.idea });
-      });
-      // 每課的練習、中間的圖和課程結業的圖也算作品
-      courses.forEach(c => {
-        (c.lessons || []).forEach((l, i) => {
-          sketches(l.steps, c.title + " " + lessonTitle(l, i));
-          if (l.final) finals.push({ ...l.final, note: l.final.note || c.title + " " + lessonTitle(l, i), idea: l.idea });
-        });
-        if (c.final) finals.push({ ...c.final, note: c.final.note || c.title, idea: c.idea });
-      });
-      // 同一張圖只算一次，留先出現的（works.js 優先）
-      const seen = new Set();
-      const works = [...window.WORKS, ...finals]
-        .filter(w => !w.img || !seen.has(w.img) && seen.add(w.img))
-        .sort((a, b) => a.date.localeCompare(b.date));
-      showStatus(works);
-      const rounds = splitRounds(works);
-      const hasCompare = render(rounds);
+      // 草圖只放 works.js（成品 final: true 除外）；研究和課程的圖留在它們自己的頁面
+      // 新的在前面；同一天的，works.js 裡寫在後面的排前面
+      SKETCHES = [...window.WORKS].reverse()
+        .filter(w => w && w.date && !w.final)
+        .sort((a, b) => b.date.localeCompare(a.date));
+      const loreOk = Array.isArray(window.LORE);
+      loadSets(loreOk ? window.LORE : [], SKETCHES);
+      showStatus(SKETCHES);
+      renderTabs();
+      addView("sketch", "", el("h2", "", "草圖"), SKETCHES.length ? sketchBoard(SKETCHES) : el("p", "dim", "還沒有草圖。"));
+      renderMap(loreOk);
+      renderLore();
+      addView("found", "");
       renderStudies(studies);
-      renderIndex(rounds, studies);
+      renderCorner(studies);
       renderCourses(courses);
       renderEnglish([...(window.ENGLISH || [])].sort((a, b) => a.date.localeCompare(b.date)));
       renderRecordings();
       const byDate = (a, b) => a.date.localeCompare(b.date);
       renderEat([...(window.MEALS || [])].sort(byDate), [...(window.WEIGHT || [])].sort(byDate), window.GOALS || {}, [...(window.REVIEW || [])].sort(byDate), [...(window.BP || [])].sort(byDate), [...(window.EXERCISE || [])].sort(byDate));
-      if (hasCompare) indexText("vs", "最初與現在");
-      // 打開時是最新一局有畫的
-      const home = "r" + number(Math.max(0, Math.ceil(works.length / 9) - 1));
-      showView(home);
+      // 打開網站先看草圖；舊網址（#r01、#vs）找不到那頁，也會回到草圖
+      showView();
       window.onhashchange = () => {
-        showView(home);
+        // 換頁就清空搜尋格
+        $("#q").value = "";
+        showView();
         // 手機的目錄在內容上面，選了就捲到內容
         if (matchMedia("(max-width: 760px)").matches) $("#page").scrollIntoView();
       };
+      // 搜尋時點了現在這頁的圖示：網址沒變，也要清空搜尋格回到那頁
+      document.addEventListener("click", e => {
+        const a = e.target.closest("nav a");
+        if (a && $("#q").value && a.hash === location.hash) {
+          $("#q").value = "";
+          showView();
+        }
+      });
+      // 地圖照畫面寬度排，視窗大小變了就重排
+      let resizing = 0;
+      window.addEventListener("resize", () => {
+        cancelAnimationFrame(resizing);
+        resizing = requestAnimationFrame(() => { if (!$('[data-view="map"]').hidden) drawMap(); });
+      });
     } else {
       $("#status").textContent = "works.js 讀不到，檢查一下有沒有漏了逗號或引號。";
     }
